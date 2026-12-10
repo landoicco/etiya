@@ -76,6 +76,8 @@ export function usePendingExercises() {
     queryKey: PENDING_KEY,
     queryFn: loadPendingExercises,
     staleTime: Infinity,
+    // Read from the phone, so it must not pause offline, which is when it matters most
+    networkMode: "always",
   });
 }
 
