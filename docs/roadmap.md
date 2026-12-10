@@ -10,11 +10,13 @@ Diagnosed on 2026-12-09: two exercises created on 2026-12-01 are in that workout
 
 - [x] The fix, with tests (158)
 - [x] Docs and version 1.5.1
-- [ ] The maintainer tests it in the browser: offline, add an exercise, it is in the picker; back online, reload, still there
+- [x] `/code-review high`: queued exercises kept out of the catalog (a workout could be refused over an id the API lacks), no lost writes to the queue, sign-out held by queued exercises
+- [ ] The maintainer's browser test, which also re-creates the two lost exercises: DevTools offline, add Single-Foot Tibialis Raise and Single-Leg Leg Extension, both listed; back online, two `POST /exercises`; discard the workout; both in DynamoDB
 - [ ] Merge, `npm run deploy`, use it at the gym, tag `web-v1.5.1`
-- [ ] Re-create the two lost exercises: Single-Foot Tibialis Raise, Single-Leg Leg Extension
 
 **Next action:** the maintainer's browser test.
+
+**After this release**, in this order: the point-in-time restore rehearsal (loose ends), the repo review by area with `/code-review` (findings first, fixes in batches), then the landing.
 
 ## Next
 
@@ -33,7 +35,7 @@ In this order, one release at a time, each used for a few days before the next.
 Outside the releases, each needing the maintainer:
 
 - **Rehearse a point-in-time restore** of production's table; planned for the week of 2026-12-07. The procedure is in [still open](decisions.md#still-open).
-- **Audit the repo for consistency**: docs, comments and conventions, not urgent.
+- **Review the whole repo**, by area (`core/`, `infra/`, `web/` by feature, `scripts/`, docs) with `/code-review`, never run on it so far: findings listed first, the maintainer picks, fixes in batches of up to 10 files. Docs, comments and conventions consistency in the same pass.
 
 ## On the radar
 
