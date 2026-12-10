@@ -4,18 +4,12 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    # Add Claude official community input
-    nix-claude-code.url = "github:ryoppippi/nix-claude-code";
   };
 
-  outputs = { self, nixpkgs, flake-utils, nix-claude-code }:
+  outputs = { self, nixpkgs, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        # Allow Claude unfree license
-        pkgs = import nixpkgs {
-          inherit system;
-          config.allowUnfreePredicate = pkg: nixpkgs.lib.getName pkg == "claude-code";
-        };
+        pkgs = nixpkgs.legacyPackages.${system};
 
         # Tool groups, combined by the shells below. Adding a tool happens in one place only
         tools = {
@@ -27,7 +21,6 @@
           # The CDK CLI is a Node.js tool, and CDK Java apps also need Node to synth.
           # graphviz renders the architecture diagram from the synthesized stack
           cloud = with pkgs; [ aws-cdk-cli nodejs awscli2 graphviz ];
-          claude = [ nix-claude-code.packages.${system}.default ];
           # Pull requests, CI runs and releases from the terminal
           github = [ pkgs.gh ];
         };
@@ -50,9 +43,6 @@
           cloud = ''
             echo "☁️ AWS CLI: $(aws --version 2>&1 | cut -d' ' -f1)"
             echo "🏗️ AWS CDK CLI: ${pkgs.aws-cdk-cli.version}"
-          '';
-          claude = ''
-            echo "🤖 Claude CLI: Ready $(claude --version)"
           '';
           github = ''
             echo "🐙 GitHub CLI: $(gh --version | head -n 1)"
@@ -81,13 +71,13 @@
           default = mkEtiyaShell {
             name = "default";
             purpose = "every tool";
-            groups = [ "java" "container" "testing" "web" "cloud" "claude" "github" ];
+            groups = [ "java" "container" "testing" "web" "cloud" "github" ];
           };
 
           dev = mkEtiyaShell {
             name = "dev";
             purpose = "build, run and test locally";
-            groups = [ "java" "container" "testing" "web" "claude" "github" ];
+            groups = [ "java" "container" "testing" "web" "github" ];
           };
 
           infra = mkEtiyaShell {
@@ -102,7 +92,7 @@
             groups = [ "container" ];
           };
 
-          # Used by GitHub Actions. Docker and gh come from the runner, and Claude is left out
+          # Used by GitHub Actions. Docker and gh come from the runner
           ci = mkEtiyaShell {
             name = "ci";
             purpose = "what GitHub Actions runs";
