@@ -124,60 +124,55 @@ function registeringWith(registerExercise: Api["registerExercise"]): Api {
 
 const CREATED = {} as CatalogExercise;
 
+function names(exercises: NewCatalogExercise[]): string[] {
+  return exercises.map((item) => item.name);
+}
+
 describe("registerPending", () => {
-  it("empties the list when everything is registered", async () => {
+  it("is done with every one it registers", async () => {
     const register = registrar().mockResolvedValue(CREATED);
 
-    const { left, registered } = await registerPending(
-      registeringWith(register),
-      [exercise("Single-Foot Tibialis Raise"), exercise("Single-Leg Leg Extension")],
-    );
+    const done = await registerPending(registeringWith(register), [
+      exercise("Single-Foot Tibialis Raise"),
+      exercise("Single-Leg Leg Extension"),
+    ]);
 
-    expect(left).toEqual([]);
-    expect(registered).toBe(2);
+    expect(names(done)).toEqual(["Single-Foot Tibialis Raise", "Single-Leg Leg Extension"]);
   });
 
-  it("counts a 409 as registered, since the exercise is already there", async () => {
+  it("is done with one answered 409, since the exercise is already there", async () => {
     const register = registrar().mockRejectedValue(new ApiError(409, "EXERCISE_ALREADY_EXISTS", "Exists"));
 
-    const { left, registered } = await registerPending(registeringWith(register), [exercise("A")]);
+    const done = await registerPending(registeringWith(register), [exercise("A")]);
 
-    expect(left).toEqual([]);
-    expect(registered).toBe(1);
+    expect(names(done)).toEqual(["A"]);
   });
 
   it("stops at the first one it cannot reach the API with, keeping the rest", async () => {
     const register = registrar().mockRejectedValue(new TypeError("Failed to fetch"));
 
-    const { left, registered } = await registerPending(
-      registeringWith(register),
-      [exercise("A"), exercise("B")],
-    );
+    const done = await registerPending(registeringWith(register), [exercise("A"), exercise("B")]);
 
-    expect(left.map((item) => item.name)).toEqual(["A", "B"]);
-    expect(registered).toBe(0);
+    expect(done).toEqual([]);
     expect(register).toHaveBeenCalledTimes(1);
   });
 
   it.each([401, 429, 503])("keeps one for later after a %i", async (status) => {
     const register = registrar().mockRejectedValue(new ApiError(status, null, "Later"));
 
-    const { left } = await registerPending(registeringWith(register), [exercise("A")]);
+    const done = await registerPending(registeringWith(register), [exercise("A")]);
 
-    expect(left.map((item) => item.name)).toEqual(["A"]);
+    expect(done).toEqual([]);
   });
 
-  it("drops one the API refuses for good, and registers the next", async () => {
+  it("is done with one the API refuses for good, and registers the next", async () => {
     const register = registrar()
       .mockRejectedValueOnce(new ApiError(400, "VALIDATION_ERROR", "Too long"))
       .mockResolvedValueOnce(CREATED);
 
-    const { left, registered } = await registerPending(
-      registeringWith(register),
-      [exercise("A"), exercise("B")],
-    );
+    const done = await registerPending(registeringWith(register), [exercise("A"), exercise("B")]);
 
-    expect(left).toEqual([]);
-    expect(registered).toBe(1);
+    expect(names(done)).toEqual(["A", "B"]);
+    expect(register).toHaveBeenCalledTimes(2);
   });
 });

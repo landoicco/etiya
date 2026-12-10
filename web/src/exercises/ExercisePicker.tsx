@@ -17,7 +17,12 @@ import {
 import { normalize } from "@/platform/slugs";
 import { Button } from "@/ui/Button";
 import { SearchField } from "@/ui/SearchField";
-import { useExerciseCatalog, useKeepExerciseForLater, useRegisterExercise } from "./exerciseCatalog";
+import {
+  useExerciseCatalog,
+  useKeepExerciseForLater,
+  usePendingExercises,
+  useRegisterExercise,
+} from "./exerciseCatalog";
 import { useExerciseArt } from "./artIndex";
 import { ArtSheet, ArtThumbnail } from "./ExerciseArt";
 import type { Router } from "@/app/router";
@@ -41,8 +46,15 @@ export function ExercisePicker({ api, router, onPick }: Props) {
   const { data, error, fetchStatus } = useExerciseCatalog(api);
   const art = useExerciseArt();
   const catalog = data ?? [];
+  // Queued and not registered yet: listed like the rest, but picked by name only, so no
+  // workout carries an id the API does not have
+  const waiting = (usePendingExercises().data ?? [])
+    .filter((item) => findByName(catalog, item.name) === null)
+    .map((item) => ({ ...item, id: normalize(item.name) }));
+  const waitingIds = new Set(waiting.map((item) => item.id));
+  const listed = [...catalog, ...waiting];
   const typed = query.trim();
-  const results = searchCatalog(catalog, { query, category });
+  const results = searchCatalog(listed, { query, category });
   const { route } = router;
   // Missing for a link to an exercise this phone does not know, which then shows nothing
   const inArt =
@@ -106,7 +118,12 @@ export function ExercisePicker({ api, router, onPick }: Props) {
                 <ExerciseRow
                   item={item}
                   hasArt={art.has(item.id)}
-                  onSelect={() => onPick({ exerciseCatalogItemId: item.id, name: item.name })}
+                  onSelect={() =>
+                    onPick({
+                      exerciseCatalogItemId: waitingIds.has(item.id) ? null : item.id,
+                      name: item.name,
+                    })
+                  }
                   onShowArt={() => router.open({ name: "exerciseArt", exercise: item.id })}
                 />
               </li>
@@ -117,7 +134,7 @@ export function ExercisePicker({ api, router, onPick }: Props) {
         )}
       </div>
 
-      {typed.length >= MIN_NAME && findByName(catalog, typed) === null && (
+      {typed.length >= MIN_NAME && findByName(listed, typed) === null && (
         <div className="safe-x safe-bottom border-t border-line bg-raised pt-3">
           <Button variant="accent" onClick={() => router.open({ name: "newExercise", exerciseName: typed })}>
             + Add “{typed}”

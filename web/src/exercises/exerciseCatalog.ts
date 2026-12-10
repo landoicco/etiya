@@ -1,9 +1,8 @@
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, set } from "idb-keyval";
 import { useCallback } from "react";
 import type { Api, CatalogExercise, NewCatalogExercise } from "@/platform/api";
-import { queueExercise } from "@/platform/sendQueue";
-import { normalize } from "@/platform/slugs";
+import { loadPendingExercises, queueExercise } from "@/platform/sendQueue";
 
 export const CATALOG_KEY = ["exercises"];
 const STORED_KEY = "exercise-catalog";
@@ -57,30 +56,37 @@ export function useRegisterExercise(api: Api) {
   return useCallback(
     async (input: NewCatalogExercise): Promise<CatalogExercise> => {
       const created = await api.registerExercise(input);
-      addToCopies(queryClient, created);
+      const items = [...(queryClient.getQueryData<CatalogExercise[]>(CATALOG_KEY) ?? []), created];
+
+      queryClient.setQueryData(CATALOG_KEY, items);
+      void saveCatalog(items);
       return created;
     },
     [api, queryClient],
   );
 }
 
-// For when the API could not be reached: queued for the send queue to register, and in the list
-// already under the id the API will give it, the slug of its name
+// Under the catalog's key, so the send queue's invalidation refreshes both once they register
+const PENDING_KEY = [...CATALOG_KEY, "pending"];
+
+// Exercises queued because the API could not be reached. Kept out of the catalog: the API has
+// no id for them yet, so they are offered by name only
+export function usePendingExercises() {
+  return useQuery({
+    queryKey: PENDING_KEY,
+    queryFn: loadPendingExercises,
+    staleTime: Infinity,
+  });
+}
+
 export function useKeepExerciseForLater() {
   const queryClient = useQueryClient();
 
   return useCallback(
     async (input: NewCatalogExercise): Promise<void> => {
       await queueExercise(input);
-      addToCopies(queryClient, { ...input, id: normalize(input.name) });
+      await queryClient.invalidateQueries({ queryKey: PENDING_KEY });
     },
     [queryClient],
   );
-}
-
-function addToCopies(queryClient: QueryClient, exercise: CatalogExercise): void {
-  const items = [...(queryClient.getQueryData<CatalogExercise[]>(CATALOG_KEY) ?? []), exercise];
-
-  queryClient.setQueryData(CATALOG_KEY, items);
-  void saveCatalog(items);
 }
