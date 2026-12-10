@@ -1,7 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, set } from "idb-keyval";
 import { useCallback } from "react";
 import type { Api, CatalogExercise, NewCatalogExercise } from "@/platform/api";
+import { queueExercise } from "@/platform/sendQueue";
+import { normalize } from "@/platform/slugs";
 
 export const CATALOG_KEY = ["exercises"];
 const STORED_KEY = "exercise-catalog";
@@ -55,12 +57,30 @@ export function useRegisterExercise(api: Api) {
   return useCallback(
     async (input: NewCatalogExercise): Promise<CatalogExercise> => {
       const created = await api.registerExercise(input);
-      const items = [...(queryClient.getQueryData<CatalogExercise[]>(CATALOG_KEY) ?? []), created];
-
-      queryClient.setQueryData(CATALOG_KEY, items);
-      void saveCatalog(items);
+      addToCopies(queryClient, created);
       return created;
     },
     [api, queryClient],
   );
+}
+
+// For when the API could not be reached: queued for the send queue to register, and in the list
+// already under the id the API will give it, the slug of its name
+export function useKeepExerciseForLater() {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    async (input: NewCatalogExercise): Promise<void> => {
+      await queueExercise(input);
+      addToCopies(queryClient, { ...input, id: normalize(input.name) });
+    },
+    [queryClient],
+  );
+}
+
+function addToCopies(queryClient: QueryClient, exercise: CatalogExercise): void {
+  const items = [...(queryClient.getQueryData<CatalogExercise[]>(CATALOG_KEY) ?? []), exercise];
+
+  queryClient.setQueryData(CATALOG_KEY, items);
+  void saveCatalog(items);
 }

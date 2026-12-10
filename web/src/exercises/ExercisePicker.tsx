@@ -17,7 +17,7 @@ import {
 import { normalize } from "@/platform/slugs";
 import { Button } from "@/ui/Button";
 import { SearchField } from "@/ui/SearchField";
-import { useExerciseCatalog, useRegisterExercise } from "./exerciseCatalog";
+import { useExerciseCatalog, useKeepExerciseForLater, useRegisterExercise } from "./exerciseCatalog";
 import { useExerciseArt } from "./artIndex";
 import { ArtSheet, ArtThumbnail } from "./ExerciseArt";
 import type { Router } from "@/app/router";
@@ -232,6 +232,7 @@ function NewExercise({
   onCancel: () => void;
 }) {
   const register = useRegisterExercise(api);
+  const keepForLater = useKeepExerciseForLater();
   const [muscleGroup, setMuscleGroup] = useState<MuscleGroup | null>(null);
   const [category, setCategory] = useState<ExerciseCategory | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -258,7 +259,9 @@ function NewExercise({
         setFailure(thrown.message);
         setSending(false);
       } else {
-        // No signal. The workout carries the name, and the set logging goes on
+        // No signal, or no fresh token. The workout carries the name, and the send queue
+        // registers the exercise once the API answers
+        await keepForLater({ name, muscleGroup, category });
         onCreated({ exerciseCatalogItemId: null, name });
       }
     }

@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Api, ApiError, type WorkoutRequest } from "./api";
+import { type Api, ApiError, type NewCatalogExercise, type WorkoutRequest } from "./api";
 
 // A finished workout goes here first, so finishing never waits on a connection
 export interface PendingWorkout {
@@ -37,6 +37,70 @@ function isPermanent(error: unknown): error is ApiError {
     error.status !== 401 &&
     error.status !== 429
   );
+}
+
+// An exercise added while the API could not be reached. The workout carries it by name, and
+// this registers it later, so the picker offers it again next time
+const EXERCISES_KEY = "pending-exercises";
+
+async function loadPendingExercises(): Promise<NewCatalogExercise[]> {
+  try {
+    return (await get<NewCatalogExercise[]>(EXERCISES_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function savePendingExercises(pending: NewCatalogExercise[]): Promise<void> {
+  try {
+    await set(EXERCISES_KEY, pending);
+  } catch {
+  }
+}
+
+export async function queueExercise(exercise: NewCatalogExercise): Promise<void> {
+  await savePendingExercises([...(await loadPendingExercises()), exercise]);
+}
+
+// Sent with whoever is signed in, so it must not outlive the user who added it
+export async function forgetPendingExercises(): Promise<void> {
+  try {
+    await del(EXERCISES_KEY);
+  } catch {
+  }
+}
+
+// Like sendPending: a 409 means it is already there, which is all this was for, and a
+// refusal for good drops it, since the workout keeps the name either way
+export async function registerPending(
+  api: Api,
+  pending: NewCatalogExercise[],
+): Promise<{ left: NewCatalogExercise[]; registered: number }> {
+  const left: NewCatalogExercise[] = [];
+  let registered = 0;
+  let unreachable = false;
+
+  for (const exercise of pending) {
+    if (unreachable) {
+      left.push(exercise);
+      continue;
+    }
+
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      await api.registerExercise(exercise);
+      registered += 1;
+    } catch (thrown) {
+      if (thrown instanceof ApiError && thrown.status === 409) {
+        registered += 1;
+      } else if (!isPermanent(thrown)) {
+        unreachable = true;
+        left.push(exercise);
+      }
+    }
+  }
+
+  return { left, registered };
 }
 
 // Takes what is queued and answers with what is still queued, touching no storage of its
@@ -89,6 +153,13 @@ export function useSendQueue(api: Api, initial: PendingWorkout[]) {
     busy.current = true;
     setSending(true);
     try {
+      // Exercises first, so the refreshed catalog has them; no workout waits on them
+      const exercises = await registerPending(api, await loadPendingExercises());
+      await savePendingExercises(exercises.left);
+      if (exercises.registered > 0) {
+        void queryClient.invalidateQueries({ queryKey: ["exercises"] });
+      }
+
       const { left, sent } = await sendPending(api, await loadPending());
       await savePending(left);
       setPending(left);
