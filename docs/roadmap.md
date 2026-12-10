@@ -11,10 +11,10 @@ Diagnosed on 2026-12-09: two exercises created on 2026-12-01 are in that workout
 - [x] The fix, with tests (158)
 - [x] Docs and version 1.5.1
 - [x] `/code-review high`: queued exercises kept out of the catalog (a workout could be refused over an id the API lacks), no lost writes to the queue, sign-out held by queued exercises
-- [ ] The maintainer's browser test, which also re-creates the two lost exercises: DevTools offline, add Single-Foot Tibialis Raise and Single-Leg Leg Extension, both listed; back online, two `POST /exercises`; discard the workout; both in DynamoDB
+- [x] The maintainer's browser test, which also re-created the two lost exercises: added offline, registered once back online, listed in the picker on the phone still running 1.5.0. It found that the pending list paused offline (`networkMode: "always"`)
 - [ ] Merge, `npm run deploy`, use it at the gym, tag `web-v1.5.1`
 
-**Next action:** the maintainer's browser test.
+**Next action:** merge and deploy.
 
 **After this release**, in this order: the point-in-time restore rehearsal (loose ends), the repo review by area with `/code-review` (findings first, fixes in batches), then the landing.
 
