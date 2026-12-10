@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, set } from "idb-keyval";
 import { useCallback } from "react";
 import type { Api, CatalogExercise, NewCatalogExercise } from "@/platform/api";
+import { loadPendingExercises, queueExercise } from "@/platform/sendQueue";
 
 export const CATALOG_KEY = ["exercises"];
 const STORED_KEY = "exercise-catalog";
@@ -62,5 +63,32 @@ export function useRegisterExercise(api: Api) {
       return created;
     },
     [api, queryClient],
+  );
+}
+
+// Under the catalog's key, so the send queue's invalidation refreshes both once they register
+const PENDING_KEY = [...CATALOG_KEY, "pending"];
+
+// Exercises queued because the API could not be reached. Kept out of the catalog: the API has
+// no id for them yet, so they are offered by name only
+export function usePendingExercises() {
+  return useQuery({
+    queryKey: PENDING_KEY,
+    queryFn: loadPendingExercises,
+    staleTime: Infinity,
+    // Read from the phone, so it must not pause offline, which is when it matters most
+    networkMode: "always",
+  });
+}
+
+export function useKeepExerciseForLater() {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    async (input: NewCatalogExercise): Promise<void> => {
+      await queueExercise(input);
+      await queryClient.invalidateQueries({ queryKey: PENDING_KEY });
+    },
+    [queryClient],
   );
 }

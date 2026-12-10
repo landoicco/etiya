@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { get, set } from "idb-keyval";
+import { del, get, set } from "idb-keyval";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type Api, ApiError, type WorkoutRequest } from "./api";
+import { type Api, ApiError, type NewCatalogExercise, type WorkoutRequest } from "./api";
+import { normalize } from "./slugs";
 
 // A finished workout goes here first, so finishing never waits on a connection
 export interface PendingWorkout {
@@ -37,6 +38,69 @@ function isPermanent(error: unknown): error is ApiError {
     error.status !== 401 &&
     error.status !== 429
   );
+}
+
+// An exercise added while the API could not be reached. The workout carries it by name, and
+// this registers it later, so the picker offers it again next time
+const EXERCISES_KEY = "pending-exercises";
+
+export async function loadPendingExercises(): Promise<NewCatalogExercise[]> {
+  try {
+    return (await get<NewCatalogExercise[]>(EXERCISES_KEY)) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+async function savePendingExercises(pending: NewCatalogExercise[]): Promise<void> {
+  try {
+    await set(EXERCISES_KEY, pending);
+  } catch {
+  }
+}
+
+export async function queueExercise(exercise: NewCatalogExercise): Promise<void> {
+  await savePendingExercises([...(await loadPendingExercises()), exercise]);
+}
+
+// Sent with whoever is signed in, so it must not outlive the user who added it
+export async function forgetPendingExercises(): Promise<void> {
+  try {
+    await del(EXERCISES_KEY);
+  } catch {
+  }
+}
+
+// Answers with the ones done with: registered, already there (409), or refused for good,
+// which drops it since the workout keeps the name either way. Stops at the first unreachable
+export async function registerPending(
+  api: Api,
+  pending: NewCatalogExercise[],
+): Promise<NewCatalogExercise[]> {
+  const done: NewCatalogExercise[] = [];
+
+  for (const exercise of pending) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop
+      await api.registerExercise(exercise);
+    } catch (thrown) {
+      const settled = (thrown instanceof ApiError && thrown.status === 409) || isPermanent(thrown);
+      if (!settled) {
+        break;
+      }
+    }
+    done.push(exercise);
+  }
+
+  return done;
+}
+
+// Removes from what is stored now, not from what was read before the network: one may have
+// been queued meanwhile, or all of them forgotten by a sign-out
+async function removePendingExercises(done: NewCatalogExercise[]): Promise<void> {
+  const slugs = new Set(done.map((exercise) => normalize(exercise.name)));
+  const current = await loadPendingExercises();
+  await savePendingExercises(current.filter((exercise) => !slugs.has(normalize(exercise.name))));
 }
 
 // Takes what is queued and answers with what is still queued, touching no storage of its
@@ -89,6 +153,14 @@ export function useSendQueue(api: Api, initial: PendingWorkout[]) {
     busy.current = true;
     setSending(true);
     try {
+      // Exercises first, so the refreshed catalog has them; no workout waits on them
+      const done = await registerPending(api, await loadPendingExercises());
+      if (done.length > 0) {
+        await removePendingExercises(done);
+        // The catalog gains them, and the picker's list of pending ones loses them
+        void queryClient.invalidateQueries({ queryKey: ["exercises"] });
+      }
+
       const { left, sent } = await sendPending(api, await loadPending());
       await savePending(left);
       setPending(left);

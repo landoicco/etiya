@@ -14,7 +14,12 @@ import { GYMS_KEY, loadCachedGyms } from "@/gyms/gyms";
 import { forgetLastMonth, LAST_MONTH_KEY, loadCachedLastMonth } from "@/history/lastMonth";
 import { HOME, useRouter } from "@/app/router";
 import { usePersistence } from "@/platform/storage";
-import { loadPending, type PendingWorkout, useSendQueue } from "@/platform/sendQueue";
+import {
+  forgetPendingExercises,
+  loadPending,
+  type PendingWorkout,
+  useSendQueue,
+} from "@/platform/sendQueue";
 import { useActiveWorkout } from "@/workout/useActiveWorkout";
 import type { ActiveWorkout } from "@/workout/workout";
 import { WorkoutDetail } from "@/history/WorkoutDetail";
@@ -69,7 +74,7 @@ function App({ auth, api, initialUser, initialWorkout, initialPending }: AppProp
     await auth.signOut();
     // The next user must not see this one's data, not even for a moment, nor on the next launch
     queryClient.clear();
-    await Promise.all([forgetCatalog(), forgetLastMonth()]);
+    await Promise.all([forgetCatalog(), forgetLastMonth(), forgetPendingExercises()]);
     setUser(null);
   }
 

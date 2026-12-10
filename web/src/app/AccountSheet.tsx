@@ -31,7 +31,7 @@ export function AccountSheet({ user, canSignOut, onSignOut, onClose }: Props) {
         Sign out
       </Button>
       {!canSignOut && (
-        <p className="mt-2 pb-2 text-center text-sm text-muted">Sign out once your workouts are sent</p>
+        <p className="mt-2 pb-2 text-center text-sm text-muted">Sign out once your workouts and exercises are sent</p>
       )}
     </BottomSheet>
   );

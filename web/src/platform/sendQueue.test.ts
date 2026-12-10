@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Api, ApiError, type Workout, type WorkoutRequest } from "./api";
-import { type PendingWorkout, sendPending } from "./sendQueue";
+import {
+  type Api,
+  ApiError,
+  type CatalogExercise,
+  type NewCatalogExercise,
+  type Workout,
+  type WorkoutRequest,
+} from "./api";
+import { type PendingWorkout, registerPending, sendPending } from "./sendQueue";
 
 function request(id: string): WorkoutRequest {
   return {
@@ -100,5 +107,72 @@ describe("sendPending", () => {
     const { left } = await sendPending(apiThat(save), queued("a"));
 
     expect(left[0]?.refusal).toBeNull();
+  });
+});
+
+function exercise(name: string): NewCatalogExercise {
+  return { name, muscleGroup: "CALVES", category: "LEGS" };
+}
+
+function registrar() {
+  return vi.fn<Api["registerExercise"]>();
+}
+
+function registeringWith(registerExercise: Api["registerExercise"]): Api {
+  return { registerExercise } as Api;
+}
+
+const CREATED = {} as CatalogExercise;
+
+function names(exercises: NewCatalogExercise[]): string[] {
+  return exercises.map((item) => item.name);
+}
+
+describe("registerPending", () => {
+  it("is done with every one it registers", async () => {
+    const register = registrar().mockResolvedValue(CREATED);
+
+    const done = await registerPending(registeringWith(register), [
+      exercise("Single-Foot Tibialis Raise"),
+      exercise("Single-Leg Leg Extension"),
+    ]);
+
+    expect(names(done)).toEqual(["Single-Foot Tibialis Raise", "Single-Leg Leg Extension"]);
+  });
+
+  it("is done with one answered 409, since the exercise is already there", async () => {
+    const register = registrar().mockRejectedValue(new ApiError(409, "EXERCISE_ALREADY_EXISTS", "Exists"));
+
+    const done = await registerPending(registeringWith(register), [exercise("A")]);
+
+    expect(names(done)).toEqual(["A"]);
+  });
+
+  it("stops at the first one it cannot reach the API with, keeping the rest", async () => {
+    const register = registrar().mockRejectedValue(new TypeError("Failed to fetch"));
+
+    const done = await registerPending(registeringWith(register), [exercise("A"), exercise("B")]);
+
+    expect(done).toEqual([]);
+    expect(register).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([401, 429, 503])("keeps one for later after a %i", async (status) => {
+    const register = registrar().mockRejectedValue(new ApiError(status, null, "Later"));
+
+    const done = await registerPending(registeringWith(register), [exercise("A")]);
+
+    expect(done).toEqual([]);
+  });
+
+  it("is done with one the API refuses for good, and registers the next", async () => {
+    const register = registrar()
+      .mockRejectedValueOnce(new ApiError(400, "VALIDATION_ERROR", "Too long"))
+      .mockResolvedValueOnce(CREATED);
+
+    const done = await registerPending(registeringWith(register), [exercise("A"), exercise("B")]);
+
+    expect(names(done)).toEqual(["A", "B"]);
+    expect(register).toHaveBeenCalledTimes(2);
   });
 });

@@ -5,7 +5,7 @@ import { GymPicker } from "@/gyms/GymPicker";
 import { HOME, type Router } from "./router";
 import type { useSendQueue } from "@/platform/sendQueue";
 import { dayCategoryLabel } from "@/exercises/dayCategory";
-import { useExerciseCatalog } from "@/exercises/exerciseCatalog";
+import { useExerciseCatalog, usePendingExercises } from "@/exercises/exerciseCatalog";
 import { useLastMonth, withQueued } from "@/history/lastMonth";
 import { agoLabel, durationLabel, totalSets } from "@/history/workouts";
 import { useNow } from "@/platform/useNow";
@@ -35,6 +35,8 @@ const CARD = "rounded-card border border-line bg-raised shadow-card";
 // screen follows
 export function HomeScreen({ api, user, queue, persisted, router, onSignOut, onStarted }: Props) {
   const now = useNow();
+  // Queued exercises hold sign-out like queued workouts: both are sent with whoever is signed in
+  const pendingExercises = usePendingExercises().data ?? [];
 
   return (
     <main className="safe-padding flex min-h-dvh flex-col">
@@ -82,7 +84,7 @@ export function HomeScreen({ api, user, queue, persisted, router, onSignOut, onS
       {router.route.name === "account" && (
         <AccountSheet
           user={user}
-          canSignOut={queue.pending.length === 0}
+          canSignOut={queue.pending.length === 0 && pendingExercises.length === 0}
           onSignOut={() => {
             // So signing in again lands on home, not on this sheet
             router.replace(HOME);
