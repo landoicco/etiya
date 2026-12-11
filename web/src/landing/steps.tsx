@@ -4,7 +4,7 @@ import { HOME, type Route, type Router } from "@/app/router";
 import { ExercisePicker } from "@/exercises/ExercisePicker";
 import { GymPicker } from "@/gyms/GymPicker";
 import { WorkoutScreen } from "@/workout/WorkoutScreen";
-import { DEMO_LAST_GYM, DEMO_USER, demoApi, demoQueue, demoWorkout } from "./demo";
+import { DEMO_LAST_GYM, DEMO_USER, demoApi, demoOfflineQueue, demoQueue, demoWorkout } from "./demo";
 import type { Find } from "./PhoneFrame";
 
 export interface Step {
@@ -18,6 +18,7 @@ export interface Step {
   focus?: Find[];
   // Ticked off on "Let's start"
   recap?: boolean;
+  offline?: boolean;
 }
 
 const WORKOUT = demoWorkout(new Date());
@@ -84,6 +85,24 @@ export const STEPS: Step[] = [
     screen: workoutScreen({ name: "exerciseHistory", exercise: "barbell-bench-press" }),
     highlight: byText("dl", "Average"),
     recap: true,
+  },
+  {
+    eyebrow: "No signal?",
+    title: "Keep training",
+    lead: "A gym in a basement is fine. Your workout waits on the phone and is sent by itself once you're back online.",
+    screen: (
+      <HomeScreen
+        api={demoApi}
+        user={DEMO_USER}
+        queue={demoOfflineQueue(new Date())}
+        persisted
+        router={demoRouter(HOME)}
+        onSignOut={ignore}
+        onStarted={ignore}
+      />
+    ),
+    highlight: byText("section", "saved on this phone"),
+    offline: true,
   },
 ];
 

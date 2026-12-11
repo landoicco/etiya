@@ -4,10 +4,18 @@ import { ART_KEY } from "@/exercises/artIndex";
 import { CATALOG_KEY } from "@/exercises/exerciseCatalog";
 import { exerciseStats } from "@/history/exerciseStats";
 import { LAST_MONTH_KEY, monthBefore } from "@/history/lastMonth";
-import { agoLabel, durationLabel, totalSets } from "@/history/workouts";
+import { agoLabel, durationLabel, minutesOf, totalSets } from "@/history/workouts";
 import type { Workout } from "@/platform/api";
 import { currentExercise } from "@/workout/workout";
-import { DEMO_CATALOG, DEMO_LAST_GYM, demoApi, demoQueryClient, demoWorkout, demoWorkouts } from "./demo";
+import {
+  DEMO_CATALOG,
+  DEMO_LAST_GYM,
+  demoApi,
+  demoOfflineQueue,
+  demoQueryClient,
+  demoWorkout,
+  demoWorkouts,
+} from "./demo";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
@@ -56,6 +64,17 @@ describe("demoWorkout", () => {
     expect(currentExercise(workout)?.name).toBe("Incline Dumbbell Bench Press");
     expect(workout.exercises[0]?.sets).toHaveLength(3);
     expect(workout.gymName).toBe(DEMO_LAST_GYM.name);
+  });
+});
+
+describe("demoOfflineQueue", () => {
+  it("holds one push day of an hour, waiting rather than refused, that ended now", () => {
+    const [queued, ...rest] = demoOfflineQueue(NOW).pending;
+    expect(rest).toHaveLength(0);
+    expect(queued?.refusal).toBeNull();
+    expect(queued && minutesOf(queued.request)).toBe(64);
+    expect(queued && dayCategoryLabel(queued.request.exercises, DEMO_CATALOG)).toBe("Push");
+    expect(queued?.request.endedAt).toBe("2026-12-10T12:00:00Z");
   });
 });
 

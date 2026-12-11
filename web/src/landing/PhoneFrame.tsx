@@ -8,6 +8,8 @@ interface Props {
   highlight?: Find;
   // Anything else that must stay in view when the phone is cropped
   focus?: Find[];
+  // "No signal" in the status bar
+  offline?: boolean;
   children: ReactNode;
 }
 
@@ -26,7 +28,7 @@ const NONE: Find[] = [];
 
 // A real screen inside a phone frame, inert: on a phone it keeps a legible size and shows the
 // part around its highlight, with the cut edges fading; on PC it scales to fit whole
-export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
+export function PhoneFrame({ highlight, focus = NONE, offline = false, children }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLDivElement>(null);
@@ -137,7 +139,7 @@ export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
             aria-hidden
             className="flex h-full flex-col overflow-hidden rounded-[44px] bg-surface select-none"
           >
-            <StatusBar />
+            <StatusBar offline={offline} />
             {/* The transform makes this the box the app's fixed sheets fill, instead of the
                 window; index.css fits the app's dvh and safe-area sizes to it */}
             <div
@@ -156,15 +158,19 @@ export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
   );
 }
 
-function StatusBar() {
+function StatusBar({ offline }: { offline: boolean }) {
   return (
     <div className="flex h-11 shrink-0 items-center justify-between px-7.5 pt-1.5 text-sm font-semibold">
       <span>9:41</span>
       <span className="h-7 w-24 rounded-full bg-black" />
-      <span className="flex items-center gap-1.5">
-        <span className="h-2.5 w-4 rounded-xs bg-current" />
-        <span className="h-3 w-5.5 rounded-[3px] bg-current" />
-      </span>
+      {offline ? (
+        <span className="text-[11px] font-bold">No signal</span>
+      ) : (
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-4 rounded-xs bg-current" />
+          <span className="h-3 w-5.5 rounded-[3px] bg-current" />
+        </span>
+      )}
     </div>
   );
 }

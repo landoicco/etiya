@@ -21,13 +21,14 @@ Built in batches of up to 10 files:
 - [x] The skeleton (`web/src/landing/`): the Welcome and "Let's start" steps, shown when signed out. The demo screens read a `QueryClient` seeded in `demo.ts` with every query disabled, because the real hooks save what they fetch on the phone under the app's own keys; `demoApi` refuses every call. Sign in is kept in state, as before; About uses its route
 - [x] The maintainer's look at the skeleton on phone and PC, light and dark
 - [x] The workout steps: pick the gym, add exercises, log a set, the last 30 days. Inside the frame the app's fixed sheets fill the screen (a transform makes it their containing block) and `index.css` fits `dvh` and the safe areas to it. Each step finds its highlight by text, again whenever the screen changes, and the frame draws the ring over the screen with the element's radius (or its first child's), so no scrolling list cuts it and it is always rounded. The demo brings its own "Last time" gym (`GymPicker`'s `loadLast`), keeps the screen off (`WorkoutScreen`'s `keepAwake`), and seeds the art index, so all six demo exercises show their picture
-- [ ] The maintainer's look at the workout steps
-- [ ] No signal and install
+- [x] The maintainer's look at the workout steps
+- [x] No signal and install. No signal is the real home with a demo queue holding one workout, under a "No signal" status bar. Install is its own slide (`InstallSlide`), hidden when running installed: the iPhone | Android switch picks the steps and a neutral browser menu, preselected by `platformOf` (an iPad by its touch screen); on PC, "Made for your phone" with the address to open
+- [ ] The maintainer's look at no signal and install, on an iPhone, an Android and a PC
 - [ ] The link preview
 - [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** the maintainer looks at the workout steps (`npm run dev`, signed out, with `ART_DIR` set for the pictures).
+**Next action:** the maintainer looks at no signal and install (`ART_DIR=<folder> npm run dev -- --host` to open it from a phone on the same network).
 
 ## Next
 

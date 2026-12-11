@@ -8,8 +8,11 @@ import { Barbell } from "@/ui/Barbell";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { demoQueryClient } from "./demo";
+import { InstallSlide } from "./InstallSlide";
+import { isInstalled } from "./install";
 import { PhoneFrame } from "./PhoneFrame";
-import { type Step, STEPS } from "./steps";
+import { Slide } from "./Slide";
+import { STEPS } from "./steps";
 
 interface Props {
   auth: Auth;
@@ -24,9 +27,10 @@ export function Landing({ auth, router, onSignedIn }: Props) {
   const [demo] = useState(() => demoQueryClient(new Date()));
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  const [installed] = useState(isInstalled);
   const showing = !signingIn && router.route.name !== "about";
-  // The steps, then "Let's start"
-  const count = STEPS.length + 1;
+  // The steps, how to install unless it already is, then "Let's start"
+  const count = STEPS.length + (installed ? 0 : 1) + 1;
   const atLast = index === count - 1;
 
   const go = useCallback(
@@ -105,8 +109,19 @@ export function Landing({ auth, router, onSignedIn }: Props) {
           className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         >
           {STEPS.map((step) => (
-            <Slide key={step.title} step={step} />
+            <Slide
+              key={step.title}
+              eyebrow={step.eyebrow}
+              title={step.title}
+              lead={step.lead}
+              stage={
+                <PhoneFrame highlight={step.highlight} focus={step.focus} offline={step.offline}>
+                  {step.screen}
+                </PhoneFrame>
+              }
+            />
           ))}
+          {!installed && <InstallSlide />}
           <LetsStart onSignIn={signIn} onAbout={() => router.open({ name: "about" })} />
         </div>
       </QueryClientProvider>
@@ -135,27 +150,6 @@ export function Landing({ auth, router, onSignedIn }: Props) {
         <SignInButton onClick={signIn} hidden={atLast} className="md:hidden" />
       </footer>
     </main>
-  );
-}
-
-function Slide({ step }: { step: Step }) {
-  return (
-    <section className="flex min-w-0 flex-[0_0_100%] snap-start snap-always justify-center">
-      <div className="grid w-full max-w-[1080px] grid-rows-[auto_minmax(0,1fr)] gap-3 px-5 pt-4.5 md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] md:items-center md:gap-12 md:px-10 md:pt-0">
-        <div>
-          <p className="text-xs font-bold tracking-wider text-accent-ink uppercase">{step.eyebrow}</p>
-          <h2 className="mt-1.5 text-[25px] leading-[1.1] font-extrabold tracking-tight md:text-[46px]">
-            {step.title}
-          </h2>
-          <p className="mt-1.5 max-w-[34em] text-[15px] leading-[1.45] text-muted md:mt-2 md:text-[19px]">
-            {step.lead}
-          </p>
-        </div>
-        <PhoneFrame highlight={step.highlight} focus={step.focus}>
-          {step.screen}
-        </PhoneFrame>
-      </div>
-    </section>
   );
 }
 

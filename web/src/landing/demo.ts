@@ -5,7 +5,7 @@ import { CATALOG_KEY } from "@/exercises/exerciseCatalog";
 import { GYMS_KEY, gymLabel, toWorkoutGym } from "@/gyms/gyms";
 import { LAST_MONTH_KEY } from "@/history/lastMonth";
 import type { Api, CatalogExercise, Exercise, Gym, GymSet, Workout } from "@/platform/api";
-import type { useSendQueue } from "@/platform/sendQueue";
+import type { PendingWorkout, useSendQueue } from "@/platform/sendQueue";
 import { slugOf } from "@/platform/slugs";
 import type { ActiveWorkout, WorkoutGym } from "@/workout/workout";
 
@@ -81,15 +81,20 @@ export function demoWorkouts(now: Date): Workout[] {
       endedAt: iso(end),
       gymId: HOME_GYM.id,
       gymName: gymLabel(HOME_GYM),
-      exercises: [
-        logged("Barbell Bench Press", [[10, top - 10], [8, top - 5], [6, top], [6, top]]),
-        logged("Incline Dumbbell Bench Press", [[10, 20], [10, 22], [8, 24], [8, 24]]),
-        logged("Seated Dumbbell Shoulder Press", [[10, 16], [10, 18], [8, 18]]),
-        logged("Dumbbell Lateral Raise", [[12, 8], [12, 8], [10, 10]]),
-        logged("Rope Triceps Pushdown", [[12, 25], [12, 25], [10, 30], [10, 30]]),
-      ],
+      exercises: pushDay(top),
     };
   }).toReversed();
+}
+
+// 5 exercises and 18 sets, the bench press topping out at the given weight
+function pushDay(benchTop: number): Exercise[] {
+  return [
+    logged("Barbell Bench Press", [[10, benchTop - 10], [8, benchTop - 5], [6, benchTop], [6, benchTop]]),
+    logged("Incline Dumbbell Bench Press", [[10, 20], [10, 22], [8, 24], [8, 24]]),
+    logged("Seated Dumbbell Shoulder Press", [[10, 16], [10, 18], [8, 18]]),
+    logged("Dumbbell Lateral Raise", [[12, 8], [12, 8], [10, 10]]),
+    logged("Rope Triceps Pushdown", [[12, 25], [12, 25], [10, 30], [10, 30]]),
+  ];
 }
 
 // Every query the demo screens read, filled in before they render
@@ -119,13 +124,32 @@ export const demoApi: Api = {
   getWorkout: refuse,
 };
 
-export const demoQueue: ReturnType<typeof useSendQueue> = {
-  pending: [],
-  sending: false,
-  add: () => Promise.resolve(),
-  flush: () => Promise.resolve(),
-  drop: () => Promise.resolve(),
-};
+type SendQueue = ReturnType<typeof useSendQueue>;
+
+export const demoQueue: SendQueue = queueOf([]);
+
+// A push day of an hour, just finished in a basement and waiting on the phone for a connection
+export function demoOfflineQueue(now: Date): SendQueue {
+  const request = {
+    id: "demo-queued",
+    startedAt: iso(new Date(now.getTime() - 64 * MINUTE)),
+    endedAt: iso(now),
+    gymId: DEMO_LAST_GYM.id,
+    gymName: DEMO_LAST_GYM.name,
+    exercises: pushDay(72.5),
+  };
+  return queueOf([{ request, refusal: null }]);
+}
+
+function queueOf(pending: PendingWorkout[]): SendQueue {
+  return {
+    pending,
+    sending: false,
+    add: () => Promise.resolve(),
+    flush: () => Promise.resolve(),
+    drop: () => Promise.resolve(),
+  };
+}
 
 function refuse(): Promise<never> {
   return Promise.reject(new Error("The demo does not reach the API"));
