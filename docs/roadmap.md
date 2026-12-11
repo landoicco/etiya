@@ -24,11 +24,13 @@ Built in batches of up to 10 files:
 - [x] The maintainer's look at the workout steps
 - [x] No signal and install. No signal is the real home with a demo queue holding one workout, under a "No signal" status bar. Install is its own slide (`InstallSlide`), hidden when running installed: the iPhone | Android switch picks the steps and a neutral browser menu, preselected by `platformOf` (an iPad by its touch screen); on PC, "Made for your phone" with the address to open
 - [ ] The maintainer's look at no signal and install, on an iPhone, an Android and a PC
-- [ ] The link preview
+- [x] The maintainer's look at no signal and install. On PC the phone's shadow was squared off: the frame now clips only on a phone, and leaves room for the shadow
+- [x] The link preview: `og:*` and `twitter:card` in `index.html`, and `web/public/og-image.png` (1200×630), a design picked by the maintainer from local mockups rather than a capture: "Know what to beat next time." beside the last-workout card and a bench press's set chips. Drawn as SVG and rendered with `sharp` and Inter from nixpkgs, both used once and not added to the project; the source stays with the mockups, outside the repo
+- [ ] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache
 - [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** the maintainer looks at no signal and install (`ART_DIR=<folder> npm run dev -- --host` to open it from a phone on the same network).
+**Next action:** docs and version 1.6.0, then `/code-review`.
 
 ## Next
 

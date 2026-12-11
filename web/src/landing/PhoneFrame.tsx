@@ -19,6 +19,8 @@ const HEIGHT = 780;
 // Below this width the frame is cropped around its highlight instead of scaled down whole
 const NARROW = "(max-width: 767px)";
 const FADE = 56;
+// Room left under the whole phone on PC, so its shadow is not cut by the carousel
+const SHADOW = 64;
 // How far the ring stands off the highlighted element, its 3px line included
 const RING = 7;
 // For an element with square corners, like a list item around a card
@@ -85,7 +87,7 @@ export function PhoneFrame({ highlight, focus = NONE, offline = false, children 
       const narrow = window.matchMedia(NARROW).matches;
       const scale = narrow
         ? Math.min(0.92, stageEl.clientWidth / WIDTH)
-        : Math.min(stageEl.clientWidth / WIDTH, stageEl.clientHeight / HEIGHT, 1);
+        : Math.min(stageEl.clientWidth / WIDTH, (stageEl.clientHeight - SHADOW) / HEIGHT, 1);
       const full = HEIGHT * scale;
       const shown = Math.min(full, stageEl.clientHeight);
 
@@ -127,8 +129,9 @@ export function PhoneFrame({ highlight, focus = NONE, offline = false, children 
   }, [highlight, focus]);
 
   return (
-    <div ref={stage} className="flex min-h-0 justify-center overflow-hidden md:h-full md:items-center">
-      <div ref={box} className="relative shrink-0 overflow-hidden">
+    // Clipped only on a phone, where the frame is cropped: on PC that would square off its shadow
+    <div ref={stage} className="flex min-h-0 justify-center max-md:overflow-hidden md:h-full md:items-center">
+      <div ref={box} className="relative shrink-0 max-md:overflow-hidden">
         <div
           ref={phone}
           className="absolute top-0 left-0 origin-top-left rounded-[54px] bg-bezel p-2.5 shadow-[0_30px_60px_rgb(0_0_0/0.18)]"
