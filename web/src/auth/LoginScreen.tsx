@@ -7,6 +7,8 @@ import { NewPassword } from "./NewPassword";
 interface Props {
   auth: Auth;
   onSignedIn: (user: User) => void;
+  // Back to the landing it was opened from
+  onBack?: () => void;
 }
 
 // Kept in state rather than in the URL: the router starts after sign-in, and the
@@ -15,7 +17,7 @@ type Step = "sign-in" | "new-password" | "forgot-password";
 
 // The app's own form instead of Cognito's hosted page, so it feels like an app. The
 // autocomplete hints let the phone's password manager fill both fields
-export function LoginScreen({ auth, onSignedIn }: Props) {
+export function LoginScreen({ auth, onSignedIn, onBack }: Props) {
   const [step, setStep] = useState<Step>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,6 +58,7 @@ export function LoginScreen({ auth, onSignedIn }: Props) {
     <AuthForm
       title="Etiya"
       subtitle="Sign in to log your workouts."
+      onBack={onBack}
       onSubmit={() => void submit()}
       error={error}
       submitLabel={submitting ? "Signing in…" : "Sign in"}

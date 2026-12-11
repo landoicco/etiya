@@ -8,7 +8,7 @@ import { loadConfig } from "@/platform/config";
 import { AboutScreen } from "@/app/AboutScreen";
 import { HistoryScreen } from "@/history/HistoryScreen";
 import { HomeScreen } from "@/app/HomeScreen";
-import { LoginScreen } from "@/auth/LoginScreen";
+import { Landing } from "@/landing/Landing";
 import { CATALOG_KEY, forgetCatalog, loadCachedCatalog } from "@/exercises/exerciseCatalog";
 import { GYMS_KEY, loadCachedGyms } from "@/gyms/gyms";
 import { forgetLastMonth, LAST_MONTH_KEY, loadCachedLastMonth } from "@/history/lastMonth";
@@ -67,7 +67,7 @@ function App({ auth, api, initialUser, initialWorkout, initialPending }: AppProp
   }, [inWorkout, workout, router]);
 
   if (!user) {
-    return <LoginScreen auth={auth} onSignedIn={setUser} />;
+    return <Landing auth={auth} router={router} onSignedIn={setUser} />;
   }
 
   async function signOut() {

@@ -18,14 +18,15 @@ A carousel that works as a how-to, with Sign in always in reach. Designed with t
 
 Built in batches of up to 10 files:
 
-- [ ] The skeleton: an in-memory `demoApi`, the phone frame, the carousel with Sign in and About, the Welcome and "Let's start" steps, shown when signed out
-- [ ] The workout steps: pick the gym, add exercises (the four drawings), log a set, the last 30 days
+- [x] The skeleton (`web/src/landing/`): the Welcome and "Let's start" steps, shown when signed out. The demo screens read a `QueryClient` seeded in `demo.ts` with every query disabled, because the real hooks save what they fetch on the phone under the app's own keys; `demoApi` refuses every call. Sign in is kept in state, as before; About uses its route
+- [ ] The maintainer's look at the skeleton on phone and PC, light and dark
+- [ ] The workout steps: pick the gym, add exercises (the four drawings), log a set, the last 30 days, each with `recap: true`
 - [ ] No signal and install
 - [ ] The link preview
 - [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** the skeleton.
+**Next action:** the maintainer looks at the skeleton (`npm run dev`, signed out).
 
 ## Next
 

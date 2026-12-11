@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { dayCategoryLabel } from "@/exercises/dayCategory";
+import { CATALOG_KEY } from "@/exercises/exerciseCatalog";
+import { LAST_MONTH_KEY, monthBefore } from "@/history/lastMonth";
+import { agoLabel, durationLabel, totalSets } from "@/history/workouts";
+import type { Workout } from "@/platform/api";
+import { DEMO_CATALOG, demoApi, demoQueryClient, demoWorkouts } from "./demo";
+
+const NOW = new Date("2026-12-10T12:00:00Z");
+
+describe("demoWorkouts", () => {
+  const workouts = demoWorkouts(NOW);
+
+  it("fits in the last month, newest first", () => {
+    const starts = workouts.map((workout) => Date.parse(workout.startedAt));
+    expect(starts).toEqual(starts.toSorted((a, b) => b - a));
+    expect(Math.min(...starts)).toBeGreaterThan(monthBefore(NOW).getTime());
+  });
+
+  it("makes the latest a push day of 58 minutes, 5 exercises and 18 sets, two days ago", () => {
+    const [last] = workouts;
+    if (!last) {
+      throw new Error("No demo workouts");
+    }
+    expect(dayCategoryLabel(last.exercises, DEMO_CATALOG)).toBe("Push");
+    expect(durationLabel(last)).toBe("58 min");
+    expect(last.exercises).toHaveLength(5);
+    expect(totalSets(last)).toBe(18);
+    expect(agoLabel(last.startedAt, NOW)).toMatch(/2 days ago$/);
+  });
+
+  it("logs only exercises in the catalog", () => {
+    const ids = new Set(DEMO_CATALOG.map((item) => item.id));
+    const logged = workouts.flatMap((workout) => workout.exercises);
+    expect(logged.every((exercise) => ids.has(exercise.exerciseCatalogItemId ?? ""))).toBe(true);
+  });
+
+  it("writes times in the API's shape", () => {
+    expect(workouts[0]?.startedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  });
+});
+
+describe("demoQueryClient", () => {
+  it("is seeded and never fetches", () => {
+    const client = demoQueryClient(NOW);
+    expect(client.getQueryData(CATALOG_KEY)).toBe(DEMO_CATALOG);
+    expect(client.getQueryData<Workout[]>(LAST_MONTH_KEY)).toHaveLength(4);
+    expect(client.getDefaultOptions().queries?.enabled).toBe(false);
+  });
+});
+
+describe("demoApi", () => {
+  it("refuses every call", async () => {
+    await expect(demoApi.listWorkouts(10)).rejects.toThrow("does not reach the API");
+  });
+});

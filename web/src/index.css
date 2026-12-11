@@ -18,6 +18,8 @@
   --color-tint: #fff1e3;
   --color-danger: #a81f18;
   --color-scrim: rgb(42 36 32 / 0.35);
+  /* The landing's phone frame */
+  --color-bezel: #2a2420;
 
   --radius-btn: 18px;
   --radius-card: 22px;
@@ -41,8 +43,34 @@
     --color-tint: #2a1f17;
     --color-danger: #f87171;
     --color-scrim: rgb(0 0 0 / 0.55);
+    --color-bezel: #3a3029;
     --shadow-card: 0 8px 24px rgb(0 0 0 / 0.35);
     --shadow-glow: 0 6px 18px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* The control a landing step is about, inside the demo phone */
+[data-highlight] {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 4px;
+  animation: highlight-ring 1.8s ease-out infinite;
+}
+
+@keyframes highlight-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(249 115 22 / 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 16px rgb(249 115 22 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-highlight] {
+    animation: none;
   }
 }
 
