@@ -20,6 +20,8 @@ interface Props {
   api: Api;
   onStart: (gym: WorkoutGym | null) => void;
   onCancel: () => void;
+  // The landing's demo brings its own, instead of reading this phone's
+  loadLast?: () => Promise<WorkoutGym | null>;
 }
 
 // The API refuses a name shorter than this
@@ -27,7 +29,7 @@ const MIN_NAME = 3;
 
 // Opens on "Start workout", because where you are is known then and not worth a thought at
 // the end. Every row starts the workout: picking the gym and starting are the same tap
-export function GymPicker({ api, onStart, onCancel }: Props) {
+export function GymPicker({ api, onStart, onCancel, loadLast = loadLastGym }: Props) {
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [last, setLast] = useState<WorkoutGym | null>(null);
@@ -38,8 +40,8 @@ export function GymPicker({ api, onStart, onCancel }: Props) {
   const results = searchGyms(gyms, query);
 
   useEffect(() => {
-    void loadLastGym().then(setLast);
-  }, []);
+    void loadLast().then(setLast);
+  }, [loadLast]);
 
   function start(gym: WorkoutGym | null) {
     if (gym) {

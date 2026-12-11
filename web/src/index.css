@@ -49,12 +49,9 @@
   }
 }
 
-/* The control a landing step is about, inside the demo phone */
-[data-highlight] {
-  position: relative;
-  z-index: 1;
-  outline: 3px solid var(--color-accent);
-  outline-offset: 4px;
+/* Around the control a landing step is about, inside the demo phone */
+[data-ring] {
+  border: 3px solid var(--color-accent);
   animation: highlight-ring 1.8s ease-out infinite;
 }
 
@@ -69,9 +66,39 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-highlight] {
+  [data-ring] {
     animation: none;
   }
+}
+
+/* Inside the landing's phone the screen is the viewport, and it has no notch */
+[data-phone-screen] .h-dvh {
+  height: 100%;
+}
+
+[data-phone-screen] .min-h-dvh {
+  min-height: 100%;
+}
+
+[data-phone-screen] .max-h-\[85dvh\] {
+  max-height: 85%;
+}
+
+[data-phone-screen] .safe-padding {
+  padding: 0.75rem 1.25rem 1.625rem;
+}
+
+[data-phone-screen] .safe-top {
+  padding-top: 0.75rem;
+}
+
+[data-phone-screen] .safe-bottom {
+  padding-bottom: 1.625rem;
+}
+
+[data-phone-screen] .safe-x {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
 }
 
 /* The main buttons and the last-workout card; the same in both modes */

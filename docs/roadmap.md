@@ -19,20 +19,21 @@ A carousel that works as a how-to, with Sign in always in reach. Designed with t
 Built in batches of up to 10 files:
 
 - [x] The skeleton (`web/src/landing/`): the Welcome and "Let's start" steps, shown when signed out. The demo screens read a `QueryClient` seeded in `demo.ts` with every query disabled, because the real hooks save what they fetch on the phone under the app's own keys; `demoApi` refuses every call. Sign in is kept in state, as before; About uses its route
-- [ ] The maintainer's look at the skeleton on phone and PC, light and dark
-- [ ] The workout steps: pick the gym, add exercises (the four drawings), log a set, the last 30 days, each with `recap: true`
+- [x] The maintainer's look at the skeleton on phone and PC, light and dark
+- [x] The workout steps: pick the gym, add exercises, log a set, the last 30 days. Inside the frame the app's fixed sheets fill the screen (a transform makes it their containing block) and `index.css` fits `dvh` and the safe areas to it. Each step finds its highlight by text, again whenever the screen changes, and the frame draws the ring over the screen with the element's radius (or its first child's), so no scrolling list cuts it and it is always rounded. The demo brings its own "Last time" gym (`GymPicker`'s `loadLast`), keeps the screen off (`WorkoutScreen`'s `keepAwake`), and seeds the art index, so all six demo exercises show their picture
+- [ ] The maintainer's look at the workout steps
 - [ ] No signal and install
 - [ ] The link preview
 - [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** the maintainer looks at the skeleton (`npm run dev`, signed out).
+**Next action:** the maintainer looks at the workout steps (`npm run dev`, signed out, with `ART_DIR` set for the pictures).
 
 ## Next
 
 In this order, one release at a time, each used for a few days before the next.
 
-1. **"+ Add exercise" readable in dark mode** → `web-v1.6.1`: tinted background, accent dashed border and text. Split from the landing to keep that PR to the landing. With it, if the maintainer finds it off in the app, "Try again" in the home's queue notice centred on its two lines.
+1. **"+ Add exercise" readable in dark mode** → `web-v1.6.1`: tinted background, accent dashed border and text. Split from the landing to keep that PR to the landing. With it, if the maintainer finds it off in the app, "Try again" in the home's queue notice centred on its two lines. Also with it, soon: in the app's gym picker the top of the "Last time" row's border is cut, as it sits flush with the top of its scrolling list (found on 2026-12-10).
 2. **The first set of an added exercise starts from last session's heaviest set**, its weight and reps.
    "Last session" is the latest workout that had that exercise. The last month on the phone already holds it (`history/lastMonth.ts`, `history/exerciseStats.ts`), seeded through `nextSet` in `workout/workout.ts`; no API change.
 3. **Java packages under `dev.licaza`** → `api-v1.0.1`, with the domain in the project's metadata and the held Maven dependabot update. The old `cloudfront.net` address is retired with it (ask first whether any invited user still runs the app installed from it), and the invitation email gains the banner.

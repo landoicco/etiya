@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { dayCategoryLabel } from "@/exercises/dayCategory";
+import { ART_KEY } from "@/exercises/artIndex";
 import { CATALOG_KEY } from "@/exercises/exerciseCatalog";
+import { exerciseStats } from "@/history/exerciseStats";
 import { LAST_MONTH_KEY, monthBefore } from "@/history/lastMonth";
 import { agoLabel, durationLabel, totalSets } from "@/history/workouts";
 import type { Workout } from "@/platform/api";
-import { DEMO_CATALOG, demoApi, demoQueryClient, demoWorkouts } from "./demo";
+import { currentExercise } from "@/workout/workout";
+import { DEMO_CATALOG, DEMO_LAST_GYM, demoApi, demoQueryClient, demoWorkout, demoWorkouts } from "./demo";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
@@ -35,8 +38,24 @@ describe("demoWorkouts", () => {
     expect(logged.every((exercise) => ids.has(exercise.exerciseCatalogItemId ?? ""))).toBe(true);
   });
 
+  it("gives the bench press an average of 63.5 and a max of 70 over four sessions", () => {
+    const stats = exerciseStats(workouts, "barbell-bench-press", "KG", monthBefore(NOW));
+    expect(stats?.average).toBe(63.5);
+    expect(stats?.max).toBe(70);
+    expect(stats?.sessions).toHaveLength(4);
+  });
+
   it("writes times in the API's shape", () => {
     expect(workouts[0]?.startedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  });
+});
+
+describe("demoWorkout", () => {
+  it("is on the incline press, after a bench press of three sets, at the demo's gym", () => {
+    const workout = demoWorkout(NOW);
+    expect(currentExercise(workout)?.name).toBe("Incline Dumbbell Bench Press");
+    expect(workout.exercises[0]?.sets).toHaveLength(3);
+    expect(workout.gymName).toBe(DEMO_LAST_GYM.name);
   });
 });
 
@@ -45,6 +64,7 @@ describe("demoQueryClient", () => {
     const client = demoQueryClient(NOW);
     expect(client.getQueryData(CATALOG_KEY)).toBe(DEMO_CATALOG);
     expect(client.getQueryData<Workout[]>(LAST_MONTH_KEY)).toHaveLength(4);
+    expect(client.getQueryData<Map<string, string>>(ART_KEY)?.size).toBe(DEMO_CATALOG.length);
     expect(client.getDefaultOptions().queries?.enabled).toBe(false);
   });
 });

@@ -1,11 +1,13 @@
 import { QueryClient } from "@tanstack/react-query";
 import type { User } from "@/auth/auth";
+import { ART_KEY } from "@/exercises/artIndex";
 import { CATALOG_KEY } from "@/exercises/exerciseCatalog";
-import { GYMS_KEY, gymLabel } from "@/gyms/gyms";
+import { GYMS_KEY, gymLabel, toWorkoutGym } from "@/gyms/gyms";
 import { LAST_MONTH_KEY } from "@/history/lastMonth";
 import type { Api, CatalogExercise, Exercise, Gym, GymSet, Workout } from "@/platform/api";
 import type { useSendQueue } from "@/platform/sendQueue";
 import { slugOf } from "@/platform/slugs";
+import type { ActiveWorkout, WorkoutGym } from "@/workout/workout";
 
 // What the landing's phone shows: an invented lifter at invented gyms, with real catalog
 // exercises. It lives in its own QueryClient and never reaches the API or the phone's storage
@@ -47,6 +49,24 @@ export const DEMO_GYMS: Gym[] = [
 // The heaviest bench set of each push day, oldest first: an average of 63.5 and a max of 70
 const BENCH_TOPS = [60, 62.5, 61.5, 70];
 
+// What the gym picker offers as "Last time"
+export const DEMO_LAST_GYM: WorkoutGym = toWorkoutGym(HOME_GYM);
+
+// Today's push day, 24 minutes in: the bench press done, the incline press on its second set
+export function demoWorkout(now: Date): ActiveWorkout {
+  return {
+    id: "demo-today",
+    startedAt: iso(new Date(now.getTime() - 24 * MINUTE)),
+    gymId: DEMO_LAST_GYM.id,
+    gymName: DEMO_LAST_GYM.name,
+    exercises: [
+      logged("Barbell Bench Press", [[10, 60], [8, 65], [8, 65]]),
+      logged("Incline Dumbbell Bench Press", [[10, 22]]),
+    ],
+    currentExerciseIndex: 1,
+  };
+}
+
 // A push day a week for the last four weeks, the latest two days ago: 5 exercises, 18 sets
 export function demoWorkouts(now: Date): Workout[] {
   return BENCH_TOPS.map((top, week) => {
@@ -82,6 +102,8 @@ export function demoQueryClient(now: Date): QueryClient {
   client.setQueryData(CATALOG_KEY, DEMO_CATALOG);
   client.setQueryData(GYMS_KEY, DEMO_GYMS);
   client.setQueryData(LAST_MONTH_KEY, demoWorkouts(now));
+  // Every demo exercise has a picture, served without a session like the rest of the art
+  client.setQueryData(ART_KEY, new Map(DEMO_CATALOG.map((item) => [item.id, ""])));
   return client;
 }
 

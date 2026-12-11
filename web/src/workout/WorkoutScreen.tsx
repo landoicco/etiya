@@ -34,11 +34,23 @@ interface Props {
   onChange: (change: Change) => void;
   onFinish: (request: WorkoutRequest) => void;
   onDiscard: () => void;
+  // Off in the landing's demo, which must not keep a visitor's screen on
+  keepAwake?: boolean;
 }
 
 // The workout scrolls above and the set logger stays at the bottom, where the thumb is
-export function WorkoutScreen({ api, workout, userName, router, pending, onChange, onFinish, onDiscard }: Props) {
-  useWakeLock();
+export function WorkoutScreen({
+  api,
+  workout,
+  userName,
+  router,
+  pending,
+  onChange,
+  onFinish,
+  onDiscard,
+  keepAwake = true,
+}: Props) {
+  useWakeLock(keepAwake);
   const exercise = currentExercise(workout);
   const { route } = router;
   const sheet = route.name;

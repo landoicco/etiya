@@ -2,9 +2,9 @@ import { useEffect } from "react";
 
 // Keeps the screen on, re-acquiring on the way back because browsers drop the lock when the
 // app is hidden. Absent API, or a refusal, means nothing happens
-export function useWakeLock() {
+export function useWakeLock(enabled = true) {
   useEffect(() => {
-    if (!("wakeLock" in navigator)) {
+    if (!enabled || !("wakeLock" in navigator)) {
       return;
     }
 
@@ -37,5 +37,5 @@ export function useWakeLock() {
       document.removeEventListener("visibilitychange", acquire);
       void sentinel?.release();
     };
-  }, []);
+  }, [enabled]);
 }

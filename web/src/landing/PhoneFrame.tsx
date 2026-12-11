@@ -1,10 +1,13 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
+// Finds an element of the screen, which is a real component that knows nothing about the landing
+export type Find = (screen: Element) => Element | null;
+
 interface Props {
-  // The control the step is about, ringed; a CSS selector inside the screen
-  highlight?: string;
+  // The control the step is about, ringed
+  highlight?: Find;
   // Anything else that must stay in view when the phone is cropped
-  focus?: string[];
+  focus?: Find[];
   children: ReactNode;
 }
 
@@ -14,8 +17,12 @@ const HEIGHT = 780;
 // Below this width the frame is cropped around its highlight instead of scaled down whole
 const NARROW = "(max-width: 767px)";
 const FADE = 56;
+// How far the ring stands off the highlighted element, its 3px line included
+const RING = 7;
+// For an element with square corners, like a list item around a card
+const ROUNDED = 14;
 // One array for every frame without focus, so the effect does not rerun on each render
-const NONE: string[] = [];
+const NONE: Find[] = [];
 
 // A real screen inside a phone frame, inert: on a phone it keeps a legible size and shows the
 // part around its highlight, with the cut edges fading; on PC it scales to fit whole
@@ -23,21 +30,51 @@ export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     const stageEl = stage.current;
     const boxEl = box.current;
     const phoneEl = phone.current;
-    if (!stageEl || !boxEl || !phoneEl) {
+    const screenEl = screen.current;
+    if (!stageEl || !boxEl || !phoneEl || !screenEl) {
       return;
     }
 
-    // Set by hand, since the screen is a real component that knows nothing about the landing
-    const ringed = highlight ? phoneEl.querySelector(highlight) : null;
-    ringed?.setAttribute("data-highlight", "");
-    const kept = [ringed, ...focus.map((selector) => phoneEl.querySelector(selector))].filter(
-      (el): el is Element => el !== null,
-    );
+    let ringed: Element | null = null;
+    let kept: Element[] = [];
+
+    // Again whenever the screen changes, since some of it renders after loading
+    function find() {
+      if (!screenEl) {
+        return;
+      }
+      ringed = highlight?.(screenEl) ?? null;
+      kept = [ringed, ...focus.map((pick) => pick(screenEl))].filter((el): el is Element => el !== null);
+    }
+
+    // Drawn over the screen rather than on the element, so no scrolling list cuts it, and
+    // rounded even when the element itself is square
+    function ring() {
+      const ringEl = ringRef.current;
+      if (!ringEl || !screenEl) {
+        return;
+      }
+      ringEl.hidden = ringed === null;
+      if (!ringed) {
+        return;
+      }
+      const area = screenEl.getBoundingClientRect();
+      const rect = ringed.getBoundingClientRect();
+      // Rects come scaled with the phone; the ring is placed in the screen's own pixels
+      const scale = area.width / screenEl.offsetWidth;
+      ringEl.style.left = `${(rect.left - area.left) / scale - RING}px`;
+      ringEl.style.top = `${(rect.top - area.top) / scale - RING}px`;
+      ringEl.style.width = `${rect.width / scale + 2 * RING}px`;
+      ringEl.style.height = `${rect.height / scale + 2 * RING}px`;
+      ringEl.style.borderRadius = `${radiusOf(ringed) + RING}px`;
+    }
 
     function fit() {
       if (!stageEl || !boxEl || !phoneEl) {
@@ -67,16 +104,23 @@ export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
       boxEl.style.height = `${shown}px`;
       boxEl.style.maskImage = fade(offset > 1, offset < full - shown - 1);
       phoneEl.style.transform = `translateY(${-offset}px) scale(${scale})`;
+      ring();
     }
 
+    find();
     fit();
     // The font changes every line's height once it loads
     void document.fonts.ready.then(fit);
-    const observer = new ResizeObserver(fit);
-    observer.observe(stageEl);
+    const resizes = new ResizeObserver(fit);
+    resizes.observe(stageEl);
+    const changes = new MutationObserver(() => {
+      find();
+      fit();
+    });
+    changes.observe(screenEl, { childList: true, subtree: true });
     return () => {
-      observer.disconnect();
-      ringed?.removeAttribute("data-highlight");
+      resizes.disconnect();
+      changes.disconnect();
     };
   }, [highlight, focus]);
 
@@ -94,9 +138,16 @@ export function PhoneFrame({ highlight, focus = NONE, children }: Props) {
             className="flex h-full flex-col overflow-hidden rounded-[44px] bg-surface select-none"
           >
             <StatusBar />
-            {/* The app's screens fill the window and pad for the notch; here the frame does both */}
-            <div className="relative min-h-0 flex-1 [&_main]:min-h-full [&_main]:px-5 [&_main]:pt-3 [&_main]:pb-6.5">
+            {/* The transform makes this the box the app's fixed sheets fill, instead of the
+                window; index.css fits the app's dvh and safe-area sizes to it */}
+            <div
+              ref={screen}
+              data-phone-screen
+              className="relative min-h-0 flex-1"
+              style={{ transform: "translateZ(0)" }}
+            >
               {children}
+              <div ref={ringRef} hidden data-ring className="pointer-events-none absolute z-30" />
             </div>
           </div>
         </div>
@@ -116,6 +167,14 @@ function StatusBar() {
       </span>
     </div>
   );
+}
+
+// The element's corner radius, or its first child's when it is only a wrapper
+function radiusOf(el: Element): number {
+  const own = Number.parseFloat(getComputedStyle(el).borderTopLeftRadius);
+  const child = el.firstElementChild;
+  const inner = child ? Number.parseFloat(getComputedStyle(child).borderTopLeftRadius) : 0;
+  return own || inner || ROUNDED;
 }
 
 function fade(top: boolean, bottom: boolean): string {
