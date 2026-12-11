@@ -21,9 +21,8 @@ const GLYPHS = {
 const IOS_ROW = osRow("Add to Home Screen");
 const ANDROID_ROW = osRow("Install app");
 
-// How to put the app on the home screen, for the phone this is, or the visitor's pick. Every
-// iPhone browser shares through the same sheet, and every Android one has an install entry in
-// its menu, so the steps go by phone rather than by browser
+// How to put the app on the home screen, by phone rather than by browser: every iPhone browser
+// shares through the same sheet, every Android one has an install entry in its menu
 export function InstallSlide() {
   const [platform] = useState(() => platformOf(navigator.userAgent, navigator.maxTouchPoints));
   const [phone, setPhone] = useState<Phone>(platform === "android" ? "android" : "ios");

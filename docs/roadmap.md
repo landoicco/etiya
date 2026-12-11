@@ -14,7 +14,7 @@ A carousel that works as a how-to, with Sign in always in reach. Designed with t
 - **Screens:** the real components (`SetLogger`, `ExerciseList`…) with demo data, so they follow the theme and never go stale. Whole screens through an in-memory `demoApi` with their own `QueryClient`, never the network nor the phone's storage; the frame is inert. Invented gyms, real catalog exercises. The exercises step shows four real drawings (Barbell Bench Press, Incline Dumbbell Bench Press, Seated Dumbbell Shoulder Press, Machine Chest Press) through `artUrl()` and `ArtThumbnail`: the art is already served without a session, so nothing is copied.
 - **Install:** hidden when running installed. An iPhone | Android switch centred above the phone, preselected by detection, with numbered steps for each: Share → Add to Home Screen (Safari or Chrome), menu ⋮ → Install app. On PC, "Made for your phone". A one-tap install button (`beforeinstallprompt`) was turned down.
 - **"Let's start":** a card with the steps ticked off, Sign in, and About as a link; the fixed Sign in steps aside there. Sign in opens the current `LoginScreen` with a way back; About opens the current About, which also stays behind the avatar.
-- **Link preview:** `og:title`, `og:description` and `og:image` (1200×630, a capture of the first step) in `index.html`.
+- **Link preview:** `og:title`, `og:description` and `og:image` in `index.html`. Planned as a capture of the first step; what shipped is a designed card (see the checklist).
 
 Built in batches of up to 10 files:
 
@@ -23,15 +23,15 @@ Built in batches of up to 10 files:
 - [x] The workout steps: pick the gym, add exercises, log a set, the last 30 days. Inside the frame the app's fixed sheets fill the screen (a transform makes it their containing block) and `index.css` fits `dvh` and the safe areas to it. Each step finds its highlight by text, again whenever the screen changes, and the frame draws the ring over the screen with the element's radius (or its first child's), so no scrolling list cuts it and it is always rounded. The demo brings its own "Last time" gym (`GymPicker`'s `loadLast`), keeps the screen off (`WorkoutScreen`'s `keepAwake`), and seeds the art index, so all six demo exercises show their picture
 - [x] The maintainer's look at the workout steps
 - [x] No signal and install. No signal is the real home with a demo queue holding one workout, under a "No signal" status bar. Install is its own slide (`InstallSlide`), hidden when running installed: the iPhone | Android switch picks the steps and a neutral browser menu, preselected by `platformOf` (an iPad by its touch screen); on PC, "Made for your phone" with the address to open
-- [ ] The maintainer's look at no signal and install, on an iPhone, an Android and a PC
 - [x] The maintainer's look at no signal and install. On PC the phone's shadow was squared off: the frame now clips only on a phone, and leaves room for the shadow
 - [x] The link preview: `og:*` and `twitter:card` in `index.html`, and `web/public/og-image.png` (1200×630), a design picked by the maintainer from local mockups rather than a capture: "Know what to beat next time." beside the last-workout card and a bench press's set chips. Drawn as SVG and rendered with `sharp` and Inter from nixpkgs, both used once and not added to the project; the source stays with the mockups, outside the repo
 - [ ] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache
 - [x] Docs and version 1.6.0: decisions (the landing, its demo data and why it skips the real hooks, the frame, installing taught rather than prompted, the link preview), testing (`demo.test.ts`, `install.test.ts`), the README's status
-- [ ] `/code-review`, then the maintainer's test on phone and PC, light and dark
+- [x] `/code-review high`, fixed: the fixed Sign in never hid on "Let's start" (a missing space), a resize sent the carousel back to the step it opened on, the dots flickered through the steps a smooth scroll passed, the link preview's domain moved out of the repo (`%SITE_URL%`, set by `deploy.sh` from `WebUrl`). Kept by the maintainer: a user whose session ended sees the landing, where new features can be shown. Not taken for now: loading the landing lazily, the demo's art index assuming every picture, the logo drawn by hand beside `BrandMark`
+- [ ] The maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** `/code-review` on the branch.
+**Next action:** the maintainer's test of the fixes, then open the PR.
 
 ## Next
 

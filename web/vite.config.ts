@@ -24,8 +24,18 @@ function localArt(artDir: string): Plugin {
   };
 }
 
+// The link preview in index.html needs absolute URLs: deploy.sh sets SITE_URL from the stack,
+// and anywhere else they are left relative
+function siteUrl(url: string): Plugin {
+  return {
+    name: "site-url",
+    transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%SITE_URL%", url) },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const artDir = loadEnv(mode, ".", "ART_").ART_DIR?.replace(/\/$/, "");
+  const site = loadEnv(mode, ".", "SITE_").SITE_URL ?? "";
   return {
     // "@/" is src. Declared here for the bundler, in tsconfig.json for the type checker and
     // in vitest.config.ts for the tests: all three have to say the same thing
@@ -41,6 +51,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       artDir ? localArt(artDir) : null,
+      siteUrl(site),
       VitePWA({
         // A new version activates on the next launch, without asking. Nothing is lost:
         // the workout in progress lives in IndexedDB, not in the page

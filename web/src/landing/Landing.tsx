@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AboutScreen } from "@/app/AboutScreen";
 import type { Router } from "@/app/router";
 import type { Auth, User } from "@/auth/auth";
@@ -27,6 +27,10 @@ export function Landing({ auth, router, onSignedIn }: Props) {
   const [demo] = useState(() => demoQueryClient(new Date()));
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  // For the resize observer, which outlives the render that set it up
+  const current = useRef(index);
+  // Where a smooth scroll started by an arrow or a dot is headed, until it gets there
+  const heading = useRef<number | null>(null);
   const [installed] = useState(isInstalled);
   const showing = !signingIn && router.route.name !== "about";
   // The steps, how to install unless it already is, then "Let's start"
@@ -36,28 +40,32 @@ export function Landing({ auth, router, onSignedIn }: Props) {
   const go = useCallback(
     (next: number) => {
       const target = Math.max(0, Math.min(count - 1, next));
+      heading.current = target;
       track.current?.scrollTo({ left: target * track.current.clientWidth, behavior: "smooth" });
       setIndex(target);
     },
     [count],
   );
 
-  // Back on the step it was on, after sign-in or About, and on it again after a resize
-  useLayoutEffect(() => {
-    const el = track.current;
-    if (!el) {
-      return;
-    }
+  useEffect(() => {
+    current.current = index;
+  }, [index]);
+
+  // Back on the step it was on whenever the carousel mounts, after sign-in or About, and on it
+  // again after a resize
+  const attachTrack = useCallback((el: HTMLDivElement) => {
+    track.current = el;
     const keep = () => {
-      el.scrollLeft = index * el.clientWidth;
+      el.scrollLeft = current.current * el.clientWidth;
     };
     keep();
     const observer = new ResizeObserver(keep);
     observer.observe(el);
-    return () => observer.disconnect();
-    // Only on returning to the carousel: a swipe moves index, and must not be pulled back
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [showing]);
+    return () => {
+      observer.disconnect();
+      track.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!showing) {
@@ -98,13 +106,27 @@ export function Landing({ auth, router, onSignedIn }: Props) {
 
       <QueryClientProvider client={demo}>
         <div
-          ref={track}
+          ref={attachTrack}
           onScroll={(event) => {
             const el = event.currentTarget;
-            const current = Math.round(el.scrollLeft / el.clientWidth);
-            if (current !== index) {
-              setIndex(current);
+            const shown = Math.round(el.scrollLeft / el.clientWidth);
+            // The steps a smooth scroll passes through are not where it is going
+            if (heading.current !== null) {
+              if (shown === heading.current) {
+                heading.current = null;
+              }
+              return;
             }
+            if (shown !== index) {
+              setIndex(shown);
+            }
+          }}
+          // A swipe or a wheel takes over from an arrow's scroll
+          onPointerDown={() => {
+            heading.current = null;
+          }}
+          onWheel={() => {
+            heading.current = null;
           }}
           className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         >
@@ -202,7 +224,7 @@ function SignInButton({ onClick, hidden, className }: { onClick: () => void; hid
       onClick={onClick}
       tabIndex={hidden ? -1 : undefined}
       // The ! wins over the primary variant's full-width, 64px-high button
-      className={`h-13! w-auto! px-7.5! text-base! md:h-12! md:px-7!${hidden ? "invisible" : ""} ${className}`}
+      className={`h-13! w-auto! px-7.5! text-base! md:h-12! md:px-7! ${hidden ? "invisible" : ""} ${className}`}
     >
       Sign in
     </Button>
