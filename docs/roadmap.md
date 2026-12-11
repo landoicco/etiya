@@ -4,26 +4,34 @@
 
 ## Now
 
-**Branch `fix/offline_exercise`** → `web-v1.5.1`: an exercise created during a workout did not show in later sessions.
+**Branch `feature/landing`** → `web-v1.6.0`: a landing that teaches the app, a PR with nothing else in it. Started ahead of the restore rehearsal and the repo review, which stay in loose ends.
 
-Diagnosed on 2026-12-09: two exercises created on 2026-12-01 are in that workout with `exerciseCatalogItemId: null` and absent from the user's own exercises. The API access logs hold no `POST /exercises` at all that evening while every other request answered `200`, so the request never left the phone: the picker took the failure, most likely the access token failing to refresh mid-workout, as "no signal" and dropped the exercise. The fix queues it, shows it in the picker at once, and registers it from the send queue.
+A carousel that works as a how-to, with Sign in always in reach. Designed with the maintainer on 2026-12-10 over a local HTML mockup, which is not in the repo:
 
-- [x] The fix, with tests (158)
-- [x] Docs and version 1.5.1
-- [x] `/code-review high`: queued exercises kept out of the catalog (a workout could be refused over an id the API lacks), no lost writes to the queue, sign-out held by queued exercises
-- [x] The maintainer's browser test, which also re-created the two lost exercises: added offline, registered once back online, listed in the picker on the phone still running 1.5.0. It found that the pending list paused offline (`networkMode: "always"`)
-- [ ] Merge, `npm run deploy`, use it at the gym, tag `web-v1.5.1`
+- **Who and when:** invited friends and visitors from LinkedIn. Only without a session: signed-in users were invited and know the app, so there is no "How to use".
+- **Steps:** a verb title, one line, and the app's screen inside a phone frame with the control in question highlighted. Welcome (home, with History in view beside Start workout), pick the gym, add exercises, log a set, an exercise's last 30 days, no signal, install, "Let's start". The final copy is the maintainer's to confirm.
+- **Phone and PC:** on a phone the frame keeps a legible size (~90% of the width) and is cropped around the highlight, its cut edges fading; scaling the whole phone left its text at ~8px. Dots and Sign in share the bottom row, with room between the logo and each step's eyebrow. On PC, text left, the whole phone right, arrows and keys.
+- **Screens:** the real components (`SetLogger`, `ExerciseList`…) with demo data, so they follow the theme and never go stale. Whole screens through an in-memory `demoApi` with their own `QueryClient`, never the network nor the phone's storage; the frame is inert. Invented gyms, real catalog exercises. The exercises step shows four real drawings (Barbell Bench Press, Incline Dumbbell Bench Press, Seated Dumbbell Shoulder Press, Machine Chest Press) through `artUrl()` and `ArtThumbnail`: the art is already served without a session, so nothing is copied.
+- **Install:** hidden when running installed. An iPhone | Android switch centred above the phone, preselected by detection, with numbered steps for each: Share → Add to Home Screen (Safari or Chrome), menu ⋮ → Install app. On PC, "Made for your phone". A one-tap install button (`beforeinstallprompt`) was turned down.
+- **"Let's start":** a card with the steps ticked off, Sign in, and About as a link; the fixed Sign in steps aside there. Sign in opens the current `LoginScreen` with a way back; About opens the current About, which also stays behind the avatar.
+- **Link preview:** `og:title`, `og:description` and `og:image` (1200×630, a capture of the first step) in `index.html`.
 
-**Next action:** merge and deploy.
+Built in batches of up to 10 files:
 
-**After this release**, in this order: the point-in-time restore rehearsal (loose ends), the repo review by area with `/code-review` (findings first, fixes in batches), then the landing.
+- [ ] The skeleton: an in-memory `demoApi`, the phone frame, the carousel with Sign in and About, the Welcome and "Let's start" steps, shown when signed out
+- [ ] The workout steps: pick the gym, add exercises (the four drawings), log a set, the last 30 days
+- [ ] No signal and install
+- [ ] The link preview
+- [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
+- [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
+
+**Next action:** the skeleton.
 
 ## Next
 
 In this order, one release at a time, each used for a few days before the next.
 
-1. **A landing that teaches the app** → `web-v1.6.0`.
-   Shown before signing in, as a carousel that works as a how-to: what Etiya is and how it is used, with Sign in always in reach. About moves there, and a shared link previews the same pictures. Open: audience (invited friends, visitors from LinkedIn, both), whether it is also reachable signed in as "How to use", real screenshots or drawings and how they look in dark mode, an "install to home screen" step. Also in this release: "+ Add exercise" is nearly invisible in dark mode (tinted background, accent dashed border and text).
+1. **"+ Add exercise" readable in dark mode** → `web-v1.6.1`: tinted background, accent dashed border and text. Split from the landing to keep that PR to the landing. With it, if the maintainer finds it off in the app, "Try again" in the home's queue notice centred on its two lines.
 2. **The first set of an added exercise starts from last session's heaviest set**, its weight and reps.
    "Last session" is the latest workout that had that exercise. The last month on the phone already holds it (`history/lastMonth.ts`, `history/exerciseStats.ts`), seeded through `nextSet` in `workout/workout.ts`; no API change.
 3. **Java packages under `dev.licaza`** → `api-v1.0.1`, with the domain in the project's metadata and the held Maven dependabot update. The old `cloudfront.net` address is retired with it (ask first whether any invited user still runs the app installed from it), and the invitation email gains the banner.
@@ -51,6 +59,7 @@ Newest first. Each release's notes are on GitHub.
 
 | Tag | Date | Summary |
 |---|---|---|
+| `web-v1.5.1` | 2026-12-10 | An exercise added during a workout is queued instead of lost when the API cannot be reached |
 | `web-v1.5.0` | 2026-11-06 | "Add exercise" stays above the set logger; an exercise without sets can be removed. First release served on etiya.licaza.dev |
 | — | 2026-11-06 | The domain etiya.licaza.dev (infra and docs, no tag) |
 | `web-v1.4.0` | 2026-10-24 | New look: light and dark mode, own font, greeting by first name, new icon |
