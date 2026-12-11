@@ -17,6 +17,9 @@ extra="$(git ls-files --others public | grep -vx public/config.json || true)"
 
 # Read before building, so a missing stack fails fast
 bucket="$(scripts/stack-output.sh WebBucketName)"
+# The link preview's absolute URLs in index.html: the domain is the stack's, not the repo's
+SITE_URL="$(scripts/stack-output.sh WebUrl)"
+export SITE_URL
 
 npm run build
 

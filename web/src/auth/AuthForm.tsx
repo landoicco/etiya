@@ -5,7 +5,7 @@ import { Button } from "@/ui/Button";
 interface Props {
   title: string;
   subtitle: string;
-  // Absent on the sign-in form itself, which has nowhere to go back to
+  // On the sign-in form itself, back to the landing
   onBack?: () => void;
   onSubmit: () => void;
   error: string | null;

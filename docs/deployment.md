@@ -94,6 +94,11 @@ TableName        = EtiyaProd-Workouts
 
 The first deploy takes a few minutes: it uploads the jar, publishes the SnapStart snapshots and creates the CloudFront distribution. With a domain it also waits for the certificate, which ACM issues once the validation record it adds to the zone resolves, and renews by itself as long as that record stays.
 
+**What else names the maintainer.** A copy deployed elsewhere should make these its own:
+
+* **The link preview's card**, [`web/public/og-image.png`](../web/public/og-image.png): 1200×630, with the maintainer's domain written on it. Replace it with one of the same name and size. Its URL, like `og:url`, follows the stack on its own: `deploy.sh` sets `SITE_URL` from `WebUrl`.
+* **About**, in [`web/src/app/AboutScreen.tsx`](../web/src/app/AboutScreen.tsx): the links to the maintainer's GitHub and LinkedIn, and "Developed by". That is authorship rather than deployment, so whether to change it or keep the credit is the copy's call.
+
 ## Deploying the web app
 
 `cdk deploy EtiyaProd` creates the bucket and the distribution, but leaves the bucket empty. The app is uploaded separately, and every UI change takes seconds without going through CloudFormation:

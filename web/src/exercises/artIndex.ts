@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 // The art is not in the repo: each deployment uploads its own, with an index of what it has
 const ART_INDEX = "/art/exercises/index.json";
+export const ART_KEY = ["exercise-art"];
 
 export function artUrl(exerciseId: string): string {
   return `/art/exercises/${encodeURIComponent(exerciseId)}.svg`;
@@ -26,7 +27,7 @@ export function parseArtIndex(text: string): Map<string, string> {
 // Which exercises have a picture. Once per launch; offline, the service worker has the last one
 export function useExerciseArt() {
   const { data } = useQuery({
-    queryKey: ["exercise-art"],
+    queryKey: ART_KEY,
     queryFn: async () => parseArtIndex(await (await fetch(ART_INDEX)).text()),
     staleTime: Infinity,
     gcTime: Infinity,
