@@ -27,10 +27,11 @@ Built in batches of up to 10 files:
 - [x] The maintainer's look at no signal and install. On PC the phone's shadow was squared off: the frame now clips only on a phone, and leaves room for the shadow
 - [x] The link preview: `og:*` and `twitter:card` in `index.html`, and `web/public/og-image.png` (1200×630), a design picked by the maintainer from local mockups rather than a capture: "Know what to beat next time." beside the last-workout card and a bench press's set chips. Drawn as SVG and rendered with `sharp` and Inter from nixpkgs, both used once and not added to the project; the source stays with the mockups, outside the repo
 - [ ] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache
-- [ ] Docs and version 1.6.0, `/code-review`, the maintainer's test on phone and PC, light and dark
+- [x] Docs and version 1.6.0: decisions (the landing, its demo data and why it skips the real hooks, the frame, installing taught rather than prompted, the link preview), testing (`demo.test.ts`, `install.test.ts`), the README's status
+- [ ] `/code-review`, then the maintainer's test on phone and PC, light and dark
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** docs and version 1.6.0, then `/code-review`.
+**Next action:** `/code-review` on the branch.
 
 ## Next
 

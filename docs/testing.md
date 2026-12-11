@@ -48,6 +48,8 @@ The screens are not tested; what is, is the logic underneath them, which is writ
 | `exerciseStats.test.ts` | An exercise's last 30 days: the average and the max of each session's heaviest set, from a single session up, kilograms and pounds converted to one decimal, reps for a set without weight and never mixed with weighted ones, an exercise typed offline matching its catalog entry, and the unit it was last logged in |
 | `artIndex.test.ts` | Reading the pictures' index: each exercise id with its description, and no pictures at all from the page CloudFront answers for a missing file or from JSON of another shape |
 | `dayCategory.test.ts` | A day's split: push, pull or legs by most sets, core and cardio only when alone, ties naming both, exercises missing from the catalog left out |
+| `demo.test.ts` | The landing's demo data: a month of push days that the app's own stats read as "Push", 58 minutes and 18 sets two days ago, and a bench press averaging 63.5 kg with a max of 70; only catalog exercises, times in the API's shape, today's workout on its second exercise, one queued workout for the no-signal step, and a query client that is seeded and never fetches, with an API that refuses every call |
+| `install.test.ts` | Which phone the install step opens on: an iPhone whatever its browser, an iPad by its touch screen since it asks for desktop pages, Android, and anything else taken for a computer |
 | `passwordRules.test.ts` | The checklist under a new password: each of Cognito's five rules named when it is missing, and only the letters and symbols Cognito counts ticking a rule, so `Ñ` is not an uppercase letter and `¡` is not a symbol |
 
 Two more commands run over the whole app:
