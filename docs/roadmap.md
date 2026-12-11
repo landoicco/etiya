@@ -28,10 +28,10 @@ Built in batches of up to 10 files:
 - [ ] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache
 - [x] Docs and version 1.6.0: decisions (the landing, its demo data and why it skips the real hooks, the frame, installing taught rather than prompted, the link preview), testing (`demo.test.ts`, `install.test.ts`), the README's status
 - [x] `/code-review high`, fixed: the fixed Sign in never hid on "Let's start" (a missing space), a resize sent the carousel back to the step it opened on, the dots flickered through the steps a smooth scroll passed, the link preview's domain moved out of the repo (`%SITE_URL%`, set by `deploy.sh` from `WebUrl`). Kept by the maintainer: a user whose session ended sees the landing, where new features can be shown. Not taken for now: loading the landing lazily, the demo's art index assuming every picture, the logo drawn by hand beside `BrandMark`
-- [ ] The maintainer's test on phone and PC, light and dark
+- [x] The maintainer's test of the fixes: one Sign in on "Let's start", a resize keeping the step, the dots going straight to a far step
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
 
-**Next action:** the maintainer's test of the fixes, then open the PR.
+**Next action:** open the PR, merge, `npm run deploy`, then check the link preview in LinkedIn's Post Inspector and the carousel on an iPhone, an Android and a PC.
 
 ## Next
 
