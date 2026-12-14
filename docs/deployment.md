@@ -321,7 +321,9 @@ for (let i = 0; i < items.length; i += 25) {
   fs.writeFileSync(`batch-${String(i / 25).padStart(5, "0")}.json`, JSON.stringify({ [process.argv[1]]: puts }));
 }' EtiyaProd-Workouts
 
-# A throttled write comes back as UnprocessedItems, and is sent again until none is left
+# A throttled write comes back as UnprocessedItems, and is sent again until none is left.
+# nullglob: with no items there are no batches, instead of a loop on the literal pattern
+shopt -s nullglob
 for f in batch-*.json; do
   until aws dynamodb batch-write-item --request-items "file://$f" \
       --query UnprocessedItems --output json > left.json \

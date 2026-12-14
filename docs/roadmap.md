@@ -8,10 +8,10 @@
 
 - [x] The rehearsal: restored at 18:00Z to `EtiyaProd-Workouts-Rehearsal` in about 4 minutes; 156 of 158 items, missing exactly that day's workout and the exercise added during it; the copy without PITR, deletion protection or tags; deleted
 - [x] The same day, an exercise added at the gym checked in the table: `Diverging Lat Pulldown`, its slug as id and `SK`, in the user's partition. The workout holds it with `exerciseCatalogItemId` null, the path taken when registering it could not reach the API, matched by its name's slug as designed
-- [ ] The copy-back loop tested offline against a fake `aws`, never run for real
+- [x] The copy-back loop tested offline against a fake `aws` that throttles once, with no credentials: batches of 25, only the unprocessed item resent, done on `{}`. It also caught a loop on the literal `batch-*.json` when there are no items, fixed with `nullglob`. Never run for real
 - [ ] Merge
 
-**Next action:** test the copy-back loop offline, open the PR and merge; tag `web-v1.6.0`, then `web-v1.6.1` (Next, item 1).
+**Next action:** open the PR and merge; tag `web-v1.6.0`, then `web-v1.6.1` (Next, item 1).
 
 **`web-v1.6.0`, merged (#63) and deployed on 2026-12-10, used until 2026-12-13, waiting for its tag**: a landing that teaches the app.
 
