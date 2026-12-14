@@ -82,7 +82,8 @@ export function GymPicker({ api, onStart, onCancel, loadLast = loadLastGym }: Pr
         />
       </div>
 
-      <div className="safe-x min-h-0 flex-1 overflow-y-auto pb-4">
+      {/* pt-1 leaves room for the "Last time" row's ring, which the scrolling list would clip */}
+      <div className="safe-x min-h-0 flex-1 overflow-y-auto pt-1 pb-4">
         {/* The gym of the last workout, so training where you always train is one tap. It is
             hidden while searching, where it would just be a row out of order */}
         {last && typed === "" && (

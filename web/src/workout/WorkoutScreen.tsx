@@ -74,7 +74,7 @@ export function WorkoutScreen({
           <button
             type="button"
             onClick={() => router.open({ name: "exercises" })}
-            className="h-12 w-full rounded-card border-[1.5px] border-dashed border-line bg-surface font-semibold text-muted"
+            className="h-12 w-full rounded-card border-[1.5px] border-dashed border-accent-ink bg-tint font-semibold text-accent-ink"
           >
             + Add exercise
           </button>
