@@ -11,38 +11,7 @@
 - [x] The copy-back loop tested offline against a fake `aws` that throttles once, with no credentials: batches of 25, only the unprocessed item resent, done on `{}`. It also caught a loop on the literal `batch-*.json` when there are no items, fixed with `nullglob`. Never run for real
 - [ ] Merge
 
-**Next action:** open the PR and merge; tag `web-v1.6.0`, then `web-v1.6.1` (Next, item 1).
-
-**`web-v1.6.0`, merged (#63) and deployed on 2026-12-10, used until 2026-12-13, waiting for its tag**: a landing that teaches the app.
-
-A carousel that works as a how-to, with Sign in always in reach. Designed with the maintainer on 2026-12-10 over a local HTML mockup, which is not in the repo:
-
-- **Who and when:** invited friends and visitors from LinkedIn. Only without a session: signed-in users were invited and know the app, so there is no "How to use".
-- **Steps:** a verb title, one line, and the app's screen inside a phone frame with the control in question highlighted. Welcome (home, with History in view beside Start workout), pick the gym, add exercises, log a set, an exercise's last 30 days, no signal, install, "Let's start". The final copy is the maintainer's to confirm.
-- **Phone and PC:** on a phone the frame keeps a legible size (~90% of the width) and is cropped around the highlight, its cut edges fading; scaling the whole phone left its text at ~8px. Dots and Sign in share the bottom row, with room between the logo and each step's eyebrow. On PC, text left, the whole phone right, arrows and keys.
-- **Screens:** the real components (`SetLogger`, `ExerciseList`…) with demo data, so they follow the theme and never go stale. Whole screens through an in-memory `demoApi` with their own `QueryClient`, never the network nor the phone's storage; the frame is inert. Invented gyms, real catalog exercises. The exercises step shows four real drawings (Barbell Bench Press, Incline Dumbbell Bench Press, Seated Dumbbell Shoulder Press, Machine Chest Press) through `artUrl()` and `ArtThumbnail`: the art is already served without a session, so nothing is copied.
-- **Install:** hidden when running installed. An iPhone | Android switch centred above the phone, preselected by detection, with numbered steps for each: Share → Add to Home Screen (Safari or Chrome), menu ⋮ → Install app. On PC, "Made for your phone". A one-tap install button (`beforeinstallprompt`) was turned down.
-- **"Let's start":** a card with the steps ticked off, Sign in, and About as a link; the fixed Sign in steps aside there. Sign in opens the current `LoginScreen` with a way back; About opens the current About, which also stays behind the avatar.
-- **Link preview:** `og:title`, `og:description` and `og:image` in `index.html`. Planned as a capture of the first step; what shipped is a designed card (see the checklist).
-
-Built in batches of up to 10 files:
-
-- [x] The skeleton (`web/src/landing/`): the Welcome and "Let's start" steps, shown when signed out. The demo screens read a `QueryClient` seeded in `demo.ts` with every query disabled, because the real hooks save what they fetch on the phone under the app's own keys; `demoApi` refuses every call. Sign in is kept in state, as before; About uses its route
-- [x] The maintainer's look at the skeleton on phone and PC, light and dark
-- [x] The workout steps: pick the gym, add exercises, log a set, the last 30 days. Inside the frame the app's fixed sheets fill the screen (a transform makes it their containing block) and `index.css` fits `dvh` and the safe areas to it. Each step finds its highlight by text, again whenever the screen changes, and the frame draws the ring over the screen with the element's radius (or its first child's), so no scrolling list cuts it and it is always rounded. The demo brings its own "Last time" gym (`GymPicker`'s `loadLast`), keeps the screen off (`WorkoutScreen`'s `keepAwake`), and seeds the art index, so all six demo exercises show their picture
-- [x] The maintainer's look at the workout steps
-- [x] No signal and install. No signal is the real home with a demo queue holding one workout, under a "No signal" status bar. Install is its own slide (`InstallSlide`), hidden when running installed: the iPhone | Android switch picks the steps and a neutral browser menu, preselected by `platformOf` (an iPad by its touch screen); on PC, "Made for your phone" with the address to open
-- [x] The maintainer's look at no signal and install. On PC the phone's shadow was squared off: the frame now clips only on a phone, and leaves room for the shadow
-- [x] The link preview: `og:*` and `twitter:card` in `index.html`, and `web/public/og-image.png` (1200×630), a design picked by the maintainer from local mockups rather than a capture: "Know what to beat next time." beside the last-workout card and a bench press's set chips. Drawn as SVG and rendered with `sharp` and Inter from nixpkgs, both used once and not added to the project; the source stays with the mockups, outside the repo
-- [x] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache (2026-12-13, it looks right)
-- [x] Docs and version 1.6.0: decisions (the landing, its demo data and why it skips the real hooks, the frame, installing taught rather than prompted, the link preview), testing (`demo.test.ts`, `install.test.ts`), the README's status
-- [x] `/code-review high`, fixed: the fixed Sign in never hid on "Let's start" (a missing space), a resize sent the carousel back to the step it opened on, the dots flickered through the steps a smooth scroll passed, the link preview's domain moved out of the repo (`%SITE_URL%`, set by `deploy.sh` from `WebUrl`). Kept by the maintainer: a user whose session ended sees the landing, where new features can be shown. Not taken for now: loading the landing lazily, the demo's art index assuming every picture, the logo drawn by hand beside `BrandMark`
-- [x] The maintainer's test of the fixes: one Sign in on "Let's start", a resize keeping the step, the dots going straight to a far step
-- [x] Merge and `npm run deploy`. In production the `og:` tags carry absolute URLs (`SITE_URL` reached the build) and `og-image.png` answers `200` as `image/png`
-- [x] Use it for a few days: the carousel on an iPhone, an Android and a PC, light and dark (2026-12-10 to 2026-12-13, it holds up; small adjustments may follow as patches)
-- [ ] Tag `web-v1.6.0` · *A landing that teaches the app*
-
-**Next action:** tag `web-v1.6.0`. After it, `web-v1.6.1` (Next, item 1).
+**Next action:** merge #64, then `web-v1.6.1` (Next, item 1).
 
 ## Next
 
@@ -76,6 +45,7 @@ Newest first. Each release's notes are on GitHub.
 | Tag | Date | Summary |
 |---|---|---|
 | — | 2026-12-13 | A point-in-time restore of production's table rehearsed, and how to recover documented (docs, no tag) |
+| `web-v1.6.0` | 2026-12-13 | A landing that teaches the app: a carousel of the real screens with demo data, install steps, and a link preview |
 | `web-v1.5.1` | 2026-12-10 | An exercise added during a workout is queued instead of lost when the API cannot be reached |
 | `web-v1.5.0` | 2026-11-06 | "Add exercise" stays above the set logger; an exercise without sets can be removed. First release served on etiya.licaza.dev |
 | — | 2026-11-06 | The domain etiya.licaza.dev (infra and docs, no tag) |
