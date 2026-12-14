@@ -7,12 +7,13 @@
 **Branch `fix/dark_mode_polish`** → `web-v1.6.1`, a patch: two details found while building the landing.
 
 - [x] The roadmap from the brainstorm of 2026-12-13 (Next, the radar, still open)
-- [ ] "+ Add exercise" readable in dark mode: tinted background, accent dashed border and text
-- [ ] The gym picker's "Last time" row: the top of its border is cut, as it sits flush with the top of its scrolling list (found on 2026-12-10)
-- [ ] The maintainer's look on the phone, light and dark
+- [x] "+ Add exercise" readable in both modes, not only dark (it was faint in light too): `tint` background, dashed border and text in `accent-ink`, as the accent buttons; text at 5.1:1 in light and 8.7:1 in dark
+- [x] The gym picker's "Last time" row: its ring sits outside the border, and the scrolling list clipped its top; the list gains `pt-1`
+- [x] The maintainer's look, light and dark, the landing's workout steps included (they show the same button)
+- [x] Version 1.6.1
 - [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.1`
 
-**Next action:** read both spots and propose the change before editing.
+**Next action:** open the PR and merge, then `npm run deploy`.
 
 ## Next
 
