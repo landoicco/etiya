@@ -48,4 +48,5 @@ CI runs the same: [.github/workflows/ci.yml](.github/workflows/ci.yml).
 - **Extra information in the UI goes behind an icon or a sheet**, not on an always-visible line.
 - **Gym-domain assumptions come from the maintainer**, not from guesses about how lifters train.
 - **Releases:** tags `web-vX.Y.Z` and `api-vX.Y.Z`, one per PR that changes the web app or the API, titled `<tag> · <summary>`. A PR that only changes infra or docs gets none; the next release's notes mention it. Fixes ship as patches.
+- **Cost:** the project stays in the AWS free tier; anything outside it must be a fraction of a cent or a few cents a month, and is listed in the Cost table of [docs/deployment.md](docs/deployment.md#cost). Ask before adding a service or resource that bills outside the free tier.
 - **Exercise art is private**: it lives outside the repo (`ART_DIR`) and in S3, never in `web/public/`.

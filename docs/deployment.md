@@ -332,7 +332,7 @@ for f in batch-*.json; do
   echo "$f done"
 done
 ```
-The table writes 5 units a second, about five 1 KB items, so a few thousand items take minutes and the loop above absorbs the throttling. For more than that, raise the write capacity for the duration and lower it back after; until then the table differs from the stack, so do not deploy in between:
+The table writes 5 units a second, about five 1 KB items, so a few thousand items take minutes and the loop above absorbs the throttling. For more than that, raise the write capacity for the duration and lower it back after; until then the table differs from the stack, so do not deploy in between. Above the free 25 units it bills about $0.02 an hour at 50:
 ```bash
 aws dynamodb update-table --table-name EtiyaProd-Workouts \
   --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=50
@@ -364,7 +364,7 @@ Everything here fits the AWS free tier, with three exceptions worth knowing abou
 |---|---|
 | Lambda | 1M requests and 400k GB-s per month, always free. **SnapStart costs nothing extra for Java** |
 | DynamoDB | The always-free 25 RCU / 25 WCU apply to *provisioned* capacity, which is why the table is provisioned rather than on-demand |
-| DynamoDB backups | ⚠️ Point-in-time recovery is not free: $0.20 per GB-month of table size. A personal workout history weighs a few MB, so this is a fraction of a cent. Only `EtiyaProd` pays it |
+| DynamoDB backups | ⚠️ Point-in-time recovery is not free: $0.20 per GB-month of table size. A personal workout history weighs a few MB, so this is a fraction of a cent. Only `EtiyaProd` pays it. [A restore](#restoring-the-table) bills ~$0.15 per GB restored, plus the copy while it exists |
 | Cognito | Free monthly active users far above what this project needs |
 | CloudWatch Logs | 5 GB per month; log groups, including the API access logs, keep 14 days, since the default is to keep them forever |
 | HTTP API | ⚠️ ~$1 per million requests. Its free tier only lasts 12 months |
