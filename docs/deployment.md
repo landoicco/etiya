@@ -271,6 +271,93 @@ aws dynamodb get-item --table-name <TABLE_NAME> \
 * A user's private exercises share that partition under `EXERCISE#`; the prefix keeps them out of the list.
 * Nothing here writes, and nothing scans the table.
 
+## Restoring the table
+
+Production's table has point-in-time recovery: it can be rebuilt as it was at any second of the last 35 days. A restore always creates a **new** table and never touches the original, and the Lambdas keep reading `EtiyaProd-Workouts`. So a recovery is two steps: restore to a copy, then copy the items that matter back. Rehearsed on 2026-12-13 ([below](#the-rehearsal)).
+
+The copy comes back **without** point-in-time recovery, deletion protection or tags, and the stack knows nothing about it. That is why the data goes back into `EtiyaProd-Workouts` rather than the Lambdas being pointed at the copy: the table the stack owns keeps its backup, its protection and its `RETAIN`, and nothing drifts from the CDK.
+
+**1. Look at the window**, and at the table's size:
+```bash
+aws dynamodb describe-continuous-backups --table-name EtiyaProd-Workouts \
+  --query 'ContinuousBackupsDescription.PointInTimeRecoveryDescription' --output table
+aws dynamodb describe-table --table-name EtiyaProd-Workouts \
+  --query 'Table.[ItemCount, TableSizeBytes]' --output text
+```
+
+**2. Pick the time**, in UTC like every timestamp in the table: just before the damage. A workout's `startedAt` and `endedAt` help place it, and its item is written once the phone sends it, after `endedAt`.
+
+**3. Restore to a copy.** On-demand, so it needs no capacity planning and costs nothing while idle. It takes a few minutes even for a small table (about 4 for 100 KB); the console shows it as *Restoring* until it is *Active*:
+```bash
+aws dynamodb restore-table-to-point-in-time \
+  --source-table-name EtiyaProd-Workouts \
+  --target-table-name EtiyaProd-Workouts-Restored \
+  --restore-date-time <YYYY-MM-DDTHH:MM:SSZ> \
+  --billing-mode-override PAY_PER_REQUEST
+aws dynamodb wait table-exists --table-name EtiyaProd-Workouts-Restored
+```
+
+**4. Check the copy** before trusting it: the same queries as in [Looking at production](#looking-at-production), with `--table-name EtiyaProd-Workouts-Restored`. Counting a partition in both tables shows what differs:
+```bash
+aws dynamodb query --table-name <TABLE> --select COUNT \
+  --key-condition-expression 'PK = :pk AND begins_with(SK, :prefix)' \
+  --expression-attribute-values '{":pk": {"S": "USER#<SUB>"}, ":prefix": {"S": "WORKOUT#"}}' \
+  --query Count --output text
+```
+
+**5. Copy back.** Usually one user's partition, which is a `query`; the whole table only after a table-wide mistake, which is a `scan` of the copy (scanning it is fine, it serves nothing). Each item is written whole, replacing what production holds under the same key; items written after the restore time are left alone. Run it in the `.#infra` shell, which has `node`, from an empty directory:
+```bash
+aws dynamodb query --table-name EtiyaProd-Workouts-Restored \
+  --key-condition-expression 'PK = :pk' \
+  --expression-attribute-values '{":pk": {"S": "USER#<SUB>"}}' --output json > items.json
+# or, for everything: aws dynamodb scan --table-name EtiyaProd-Workouts-Restored --output json > items.json
+
+# batch-write-item takes 25 items per call
+node -e '
+const fs = require("fs");
+const items = JSON.parse(fs.readFileSync("items.json")).Items;
+for (let i = 0; i < items.length; i += 25) {
+  const puts = items.slice(i, i + 25).map((Item) => ({ PutRequest: { Item } }));
+  fs.writeFileSync(`batch-${String(i / 25).padStart(5, "0")}.json`, JSON.stringify({ [process.argv[1]]: puts }));
+}' EtiyaProd-Workouts
+
+# A throttled write comes back as UnprocessedItems, and is sent again until none is left.
+# nullglob: with no items there are no batches, instead of a loop on the literal pattern
+shopt -s nullglob
+for f in batch-*.json; do
+  until aws dynamodb batch-write-item --request-items "file://$f" \
+      --query UnprocessedItems --output json > left.json \
+      && [ "$(tr -d '[:space:]' < left.json)" = "{}" ]; do
+    [ -s left.json ] && mv left.json "$f"
+    sleep 2
+  done
+  echo "$f done"
+done
+```
+The table writes 5 units a second, about five 1 KB items, so a few thousand items take minutes and the loop above absorbs the throttling. For more than that, raise the write capacity for the duration and lower it back after; until then the table differs from the stack, so do not deploy in between. Above the free 25 units it bills about $0.02 an hour at 50:
+```bash
+aws dynamodb update-table --table-name EtiyaProd-Workouts \
+  --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=50
+# ...copy back, then:
+aws dynamodb update-table --table-name EtiyaProd-Workouts \
+  --provisioned-throughput ReadCapacityUnits=5,WriteCapacityUnits=5
+```
+
+**6. Check production** with the queries of step 4, then **delete the copy**. It has no deletion protection, so read the name back before running it:
+```bash
+aws dynamodb delete-table --table-name EtiyaProd-Workouts-Restored
+```
+
+### The rehearsal
+
+On 2026-12-13, against production, with steps 1 to 4 and 6. The table held 158 items (104 KB). It was restored to `EtiyaProd-Workouts-Rehearsal` at 18:00Z, minutes before that day's workout started:
+
+* The restore took about 4 minutes.
+* The copy held 156 items: everything but that day's workout and the exercise added during it. The latest workout, the user's own exercises, the shared catalog (99) and the gyms (2) matched production otherwise.
+* The copy had point-in-time recovery `DISABLED`, no deletion protection, `PAY_PER_REQUEST` billing and no tags; production kept all of its own.
+
+Step 5 was not run: production had nothing to recover.
+
 ## Cost
 
 Everything here fits the AWS free tier, with three exceptions worth knowing about:
@@ -279,7 +366,7 @@ Everything here fits the AWS free tier, with three exceptions worth knowing abou
 |---|---|
 | Lambda | 1M requests and 400k GB-s per month, always free. **SnapStart costs nothing extra for Java** |
 | DynamoDB | The always-free 25 RCU / 25 WCU apply to *provisioned* capacity, which is why the table is provisioned rather than on-demand |
-| DynamoDB backups | ⚠️ Point-in-time recovery is not free: $0.20 per GB-month of table size. A personal workout history weighs a few MB, so this is a fraction of a cent. Only `EtiyaProd` pays it |
+| DynamoDB backups | ⚠️ Point-in-time recovery is not free: $0.20 per GB-month of table size. A personal workout history weighs a few MB, so this is a fraction of a cent. Only `EtiyaProd` pays it. [A restore](#restoring-the-table) bills ~$0.15 per GB restored, plus the copy while it exists |
 | Cognito | Free monthly active users far above what this project needs |
 | CloudWatch Logs | 5 GB per month; log groups, including the API access logs, keep 14 days, since the default is to keep them forever |
 | HTTP API | ⚠️ ~$1 per million requests. Its free tier only lasts 12 months |
