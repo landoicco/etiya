@@ -4,7 +4,16 @@
 
 ## Now
 
-**Branch `feature/landing`** → `web-v1.6.0`: a landing that teaches the app, a PR with nothing else in it. Started ahead of the restore rehearsal and the repo review, which stay in loose ends.
+**Branch `docs/pitr-rehearsal`**, docs only, no tag: the point-in-time restore rehearsed on 2026-12-13 against production and written down as "Restoring the table" in [deployment](deployment.md#restoring-the-table). A recovery copies the items back into `EtiyaProd-Workouts` rather than pointing the Lambdas at the copy (see [decisions](decisions.md#security-rules-checked-on-every-synth)).
+
+- [x] The rehearsal: restored at 18:00Z to `EtiyaProd-Workouts-Rehearsal` in about 4 minutes; 156 of 158 items, missing exactly that day's workout and the exercise added during it; the copy without PITR, deletion protection or tags; deleted
+- [x] The same day, an exercise added at the gym checked in the table: `Diverging Lat Pulldown`, its slug as id and `SK`, in the user's partition. The workout holds it with `exerciseCatalogItemId` null, the path taken when registering it could not reach the API, matched by its name's slug as designed
+- [ ] The copy-back loop tested offline against a fake `aws`, never run for real
+- [ ] Merge
+
+**Next action:** test the copy-back loop offline, open the PR and merge; tag `web-v1.6.0`, then `web-v1.6.1` (Next, item 1).
+
+**`web-v1.6.0`, merged (#63) and deployed on 2026-12-10, used until 2026-12-13, waiting for its tag**: a landing that teaches the app.
 
 A carousel that works as a how-to, with Sign in always in reach. Designed with the maintainer on 2026-12-10 over a local HTML mockup, which is not in the repo:
 
@@ -25,13 +34,15 @@ Built in batches of up to 10 files:
 - [x] No signal and install. No signal is the real home with a demo queue holding one workout, under a "No signal" status bar. Install is its own slide (`InstallSlide`), hidden when running installed: the iPhone | Android switch picks the steps and a neutral browser menu, preselected by `platformOf` (an iPad by its touch screen); on PC, "Made for your phone" with the address to open
 - [x] The maintainer's look at no signal and install. On PC the phone's shadow was squared off: the frame now clips only on a phone, and leaves room for the shadow
 - [x] The link preview: `og:*` and `twitter:card` in `index.html`, and `web/public/og-image.png` (1200×630), a design picked by the maintainer from local mockups rather than a capture: "Know what to beat next time." beside the last-workout card and a bench press's set chips. Drawn as SVG and rendered with `sharp` and Inter from nixpkgs, both used once and not added to the project; the source stays with the mockups, outside the repo
-- [ ] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache
+- [x] Check the preview once deployed, with LinkedIn's Post Inspector, which also refreshes its cache (2026-12-13, it looks right)
 - [x] Docs and version 1.6.0: decisions (the landing, its demo data and why it skips the real hooks, the frame, installing taught rather than prompted, the link preview), testing (`demo.test.ts`, `install.test.ts`), the README's status
 - [x] `/code-review high`, fixed: the fixed Sign in never hid on "Let's start" (a missing space), a resize sent the carousel back to the step it opened on, the dots flickered through the steps a smooth scroll passed, the link preview's domain moved out of the repo (`%SITE_URL%`, set by `deploy.sh` from `WebUrl`). Kept by the maintainer: a user whose session ended sees the landing, where new features can be shown. Not taken for now: loading the landing lazily, the demo's art index assuming every picture, the logo drawn by hand beside `BrandMark`
 - [x] The maintainer's test of the fixes: one Sign in on "Let's start", a resize keeping the step, the dots going straight to a far step
-- [ ] Merge, `npm run deploy`, use it for a few days, tag `web-v1.6.0`
+- [x] Merge and `npm run deploy`. In production the `og:` tags carry absolute URLs (`SITE_URL` reached the build) and `og-image.png` answers `200` as `image/png`
+- [x] Use it for a few days: the carousel on an iPhone, an Android and a PC, light and dark (2026-12-10 to 2026-12-13, it holds up; small adjustments may follow as patches)
+- [ ] Tag `web-v1.6.0` · *A landing that teaches the app*
 
-**Next action:** open the PR, merge, `npm run deploy`, then check the link preview in LinkedIn's Post Inspector and the carousel on an iPhone, an Android and a PC.
+**Next action:** tag `web-v1.6.0`. After it, `web-v1.6.1` (Next, item 1).
 
 ## Next
 
@@ -48,7 +59,6 @@ In this order, one release at a time, each used for a few days before the next.
 
 Outside the releases, each needing the maintainer:
 
-- **Rehearse a point-in-time restore** of production's table; planned for the week of 2026-12-07. The procedure is in [still open](decisions.md#still-open).
 - **Review the whole repo**, by area (`core/`, `infra/`, `web/` by feature, `scripts/`, docs) with `/code-review`, never run on it so far: findings listed first, the maintainer picks, fixes in batches of up to 10 files. Docs, comments and conventions consistency in the same pass.
 
 ## On the radar
@@ -65,6 +75,7 @@ Newest first. Each release's notes are on GitHub.
 
 | Tag | Date | Summary |
 |---|---|---|
+| — | 2026-12-13 | A point-in-time restore of production's table rehearsed, and how to recover documented (docs, no tag) |
 | `web-v1.5.1` | 2026-12-10 | An exercise added during a workout is queued instead of lost when the API cannot be reached |
 | `web-v1.5.0` | 2026-11-06 | "Add exercise" stays above the set logger; an exercise without sets can be removed. First release served on etiya.licaza.dev |
 | — | 2026-11-06 | The domain etiya.licaza.dev (infra and docs, no tag) |
